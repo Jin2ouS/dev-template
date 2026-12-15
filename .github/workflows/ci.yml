@@ -1,6 +1,9 @@
 name: Template CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -8,7 +11,17 @@ permissions:
 jobs:
   template-files:
     name: Check template files
-    runs-on: ubuntu-latest
+    # Keep private-fork workflows disabled while this runner is registered.
+    runs-on: >-
+      ${{
+        github.repository == 'Jin2ouS/dev-template' &&
+        vars.TEMPLATE_CI_RUNNER == 'dev-template-n100-linux-x64' &&
+        github.event.sender.type == 'User' &&
+        (github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+           github.event.pull_request.user.type == 'User')) &&
+        'dev-template-n100-linux-x64' || 'ubuntu-latest'
+      }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2

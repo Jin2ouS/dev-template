@@ -18,7 +18,7 @@ bash scripts/validate.sh
 bash tests/test-validate.sh
 ```
 
-기본 CI는 push와 PR에서 같은 명령으로 필수 파일, 로컬 문서 링크, 공백·충돌 표식 및 실패 감지를 확인합니다. 서비스 검증과 배포 후 확인은 [CI/CD 가이드](docs/common/cicd.md)를 따릅니다.
+기본 CI는 `main` push와 PR에서 같은 명령으로 필수 파일, 로컬 문서 링크, 공백·충돌 표식 및 실패 감지를 확인합니다. 템플릿의 러너 선택, 서비스 검증과 배포 후 확인은 [CI/CD 가이드](docs/common/cicd.md)를 따릅니다.
 
 ## 기존 프로젝트에 확대 적용
 
