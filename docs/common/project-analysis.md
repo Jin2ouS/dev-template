@@ -1,0 +1,15 @@
+# 기존 프로젝트 분석
+
+GitHub의 기본 브랜치 고정 리비전, 최근 변경 이력, README, 설계·인수인계와 CI를 읽기 전용으로 비교했습니다. 운영 상태의 근거는 각 저장소 문서에 남은 확인 기록입니다. 이번 작업은 운영 VM·DB·외부 서비스에 접속하지 않았습니다.
+
+| 프로젝트 | 저장소와 운영 기록에서 확인한 내용 | 신규 표준에 반영할 개선 |
+| --- | --- | --- |
+| StockView | Node.js 기반 독립 실행판과 전용 SQLite 계정·세션, 로그인 전환, 시세 캐시의 격리 실측, GitHub 호스팅 Compose 검증. [개발 이력](https://github.com/Jin2ouS/stockview-mntfree/pull/29) · [작업 지침](https://github.com/Jin2ouS/stockview-mntfree/blob/93ac05f98bdf8d85be0be2098173c67a79b904e4/AGENTS.md) · [인수인계](https://github.com/Jin2ouS/stockview-mntfree/blob/93ac05f98bdf8d85be0be2098173c67a79b904e4/docs/HANDOFF.md) · [캐시 검증](https://github.com/Jin2ouS/stockview-mntfree/blob/93ac05f98bdf8d85be0be2098173c67a79b904e4/docs/QUOTE-CACHE.md) | 인증 전환과 기존 계정 보존을 검수합니다. 캐시 사용 조건을 점검하고 합성 성능과 운영 결과를 구분합니다. |
+| StockMA | FastAPI·Jinja 웹과 Python 워커, SQLite WAL·SQLAlchemy·Alembic. 인수인계에 웹 헬스·워커 확인과 DB·암호화 재료 보존을 기록합니다. [게시 러너 변경](https://github.com/Jin2ouS/stockma-mntfree/pull/55) · [설계](https://github.com/Jin2ouS/stockma-mntfree/blob/31c19f4e1e1b91de821b510dcf8a739169c8f757/docs/ARCHITECTURE.md) · [인수인계](https://github.com/Jin2ouS/stockma-mntfree/blob/31c19f4e1e1b91de821b510dcf8a739169c8f757/docs/HANDOFF.md) | 온라인 백업, 격리 복원과 실행 단위별 검수·원복을 표준화합니다. |
+| autoMT | Node.js 기반 CI에서 감시·OIDC·브라우저 흐름을 검사합니다. SQLite 전환·격리 복원, 배포 다이제스트, 주문 플래그와 검토 상태를 운영 절차에 기록합니다. [감시 UI 변경](https://github.com/Jin2ouS/autoMT-MnTfree/pull/38) · [인수인계](https://github.com/Jin2ouS/autoMT-MnTfree/blob/84c34720531ccdac6d21fa18e0f580fe592a22ea/docs/HANDOFF.md) · [주문 검수](https://github.com/Jin2ouS/autoMT-MnTfree/blob/84c34720531ccdac6d21fa18e0f580fe592a22ea/docs/CASH_ORDER_REVIEW.md) | 실주문 차단과 재시도·중복·접수 미확인 분기의 격리 증거를 남깁니다. |
+| Crypto | Flask 웹, SQLite, 선택적 Keycloak·Google 연동, 오프라인 pytest와 전용 러너를 사용합니다. 운영 문서에 승인 SHA 배포, 격리 마이그레이션, 백업 검증과 인증 원복을 기록합니다. [감시 상태 변경](https://github.com/Jin2ouS/crypto-mntfree/pull/74) · [재사용 가이드](https://github.com/Jin2ouS/crypto-mntfree/blob/8b47c345c90535c5eff97905c1ffc36d7293330e/docs/reuse.md) · [배포](https://github.com/Jin2ouS/crypto-mntfree/blob/8b47c345c90535c5eff97905c1ffc36d7293330e/deploy/README.md) | 핵심 상태를 외부 통신 없이 자동 검증하고 코드·DB·인증 각각의 원복 조건을 명시합니다. |
+| StockMT 기술 참고 | React·TypeScript·Vite, FastAPI, SQLAlchemy·Alembic, 감시·주문 워커 분리, 병합 SHA 및 게시 다이제스트 대조. [독립 배포 기반](https://github.com/Jin2ouS/stockmt-mntfree/pull/1) · [게시 검사](https://github.com/Jin2ouS/stockmt-mntfree/pull/2) · [OCI 전달과 원복 검토](https://github.com/Jin2ouS/stockmt-mntfree/pull/6) · [웹 의존성](https://github.com/Jin2ouS/stockmt-mntfree/blob/07f57780e2099f5e5f0a00b1df09ee6c2df095a0/frontend/package.json) · [API 의존성](https://github.com/Jin2ouS/stockmt-mntfree/blob/07f57780e2099f5e5f0a00b1df09ee6c2df095a0/pyproject.toml) | 신규 서비스의 목적별 기술 선택과 검수 SHA·배포 다이제스트 기록에 반영합니다. |
+
+공통 관행은 앱 검증과 운영 반영의 분리, 영구 데이터 보존, 격리 검증과 원복 근거 기록입니다. 신규 권장 기준은 [기술 스택](tech-stack.md), 적용 순서는 [개발 가이드](development-guide.md)를 따릅니다. 기존 앱의 일시적 전환 방식, 인증 구현, 전용 러너 라벨과 브로커 로직은 서비스별로 관리합니다.
+
+StockMT의 감시 상태 이행은 최근 검토에서 검수 리비전, 호환 원복과 워커 헬스 검증 범위를 제시했습니다. 이 PR은 조사 시점에 열려 있어 위 운영 기록 구분과 별도로 참고했습니다. [감시 상태 및 스키마 검토](https://github.com/Jin2ouS/stockmt-mntfree/pull/7)
