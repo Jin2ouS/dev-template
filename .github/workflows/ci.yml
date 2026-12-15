@@ -1,6 +1,9 @@
 name: Template CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -8,18 +11,23 @@ permissions:
 jobs:
   template-files:
     name: Check template files
-    runs-on: ubuntu-latest
+    # Keep private-fork workflows disabled while this runner is registered.
+    runs-on: >-
+      ${{
+        github.repository == 'Jin2ouS/dev-template' &&
+        vars.TEMPLATE_CI_RUNNER == 'dev-template-hp-linux-x64' &&
+        github.event.sender.type == 'User' &&
+        (github.event_name == 'push' ||
+          (github.event.pull_request.head.repo.full_name == github.repository &&
+           github.event.pull_request.user.type == 'User')) &&
+        'dev-template-hp-linux-x64' || 'ubuntu-latest'
+      }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Check required files and whitespace
-        shell: bash
-        run: |
-          files=(README.md AGENTS.md docs/development-standard.md .gitignore .github/pull_request_template.md .github/workflows/ci.yml)
-          for file in "${files[@]}"; do
-            test -s "$file" || { printf '파일이 없거나 비어 있습니다: %s\n' "$file"; exit 1; }
-          done
-          empty_tree="$(git hash-object -w -t tree --stdin </dev/null)"
-          git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab diff --cached --check "$empty_tree" -- "${files[@]}"
+      - name: Validate template
+        run: bash scripts/validate.sh
+      - name: Test validation behavior
+        run: bash tests/test-validate.sh

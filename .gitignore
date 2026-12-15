@@ -11,6 +11,8 @@
 *.pfx
 *.log
 *.pid
+__pycache__/
+.venv/
 
 # 운영체제 메타데이터
 .DS_Store
