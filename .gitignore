@@ -1,0 +1,17 @@
+# 환경별 로컬 설정
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# 키와 로컬 런타임 상태
+*.key
+*.pem
+*.p12
+*.pfx
+*.log
+*.pid
+
+# 운영체제 메타데이터
+.DS_Store
+Thumbs.db
