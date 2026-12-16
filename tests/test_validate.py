@@ -59,6 +59,13 @@ def main():
         shutil.copyfile(ROOT / "docs/project/api.md", project / "docs/project/api.md")
         verify(project)
 
+        (project / "docs/project/project-rules.md").unlink()
+        verify(project, "docs/project/project-rules.md")
+        shutil.copyfile(
+            ROOT / "docs/project/project-rules.md",
+            project / "docs/project/project-rules.md",
+        )
+
     print("임시 Git 저장소 초기화와 누락·링크·공백·충돌 표식 실패 감지를 확인했습니다.")
 
 
