@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-COMMON = ("development-guide", "tech-stack", "architecture-guide", "security",
-          "git-workflow", "testing-guide", "cicd", "operations", "project-analysis")
+COMMON = ("tech-stack", "security", "git-workflow",
+          "testing-guide", "cicd", "operations")
 PROJECT = ("requirements", "architecture", "database", "api")
 PROMPTS = ("new-project", "feature-request", "bug-fix")
 REQUIRED = (
