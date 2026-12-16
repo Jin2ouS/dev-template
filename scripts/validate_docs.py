@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 
 COMMON = ("tech-stack", "security", "git-workflow",
           "testing-guide", "cicd", "operations")
-PROJECT = ("requirements", "architecture", "database", "api")
+PROJECT = ("project-rules", "requirements", "architecture", "database", "api")
 PROMPTS = ("new-project", "feature-request", "bug-fix")
 REQUIRED = (
     "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "CHANGELOG.md",
