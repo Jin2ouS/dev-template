@@ -65,6 +65,7 @@ def main():
             ROOT / "docs/project/project-rules.md",
             project / "docs/project/project-rules.md",
         )
+        verify(project)
 
     print("임시 Git 저장소 초기화와 누락·링크·공백·충돌 표식 실패 감지를 확인했습니다.")
 
