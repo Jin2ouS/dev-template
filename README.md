@@ -1,25 +1,136 @@
-# MnTfree AI 개발 템플릿 v1.0
+# MnTfree AI Development Template v1.1
 
-개인·소규모 서비스를 위한 공통 개발 표준, AI 지침, 프로젝트 양식과 비배포 검증입니다. [공통 작업 지침](AGENTS.md)에서 작업별 문서로 이동하고 [변경 이력](CHANGELOG.md)에서 버전을 확인합니다.
+MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
+AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
 
-## 신규 프로젝트 시작
+신규 프로젝트의 초기 구성과 기존 프로젝트의 개발 표준화를 지원하며,
+개발 생산성, 일관성, 품질 및 유지보수성 향상을 목적으로 합니다.
 
-1. [dev-template](https://github.com/Jin2ouS/dev-template)에서 **Use this template → Create a new repository**를 선택해 소유자·이름·공개 범위를 확인합니다. 기본 옵션은 기본 브랜치 파일을 복제하며 새 커밋 이력으로 시작합니다. [GitHub 템플릿 사용 안내](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
-2. 새 저장소를 클론합니다. README에 서비스 목적, 담당자, 설치·실행·테스트 명령과 운영 문서 위치를 적습니다. [공통 지침](AGENTS.md)에 서비스 문서를 연결합니다.
-3. [기술 선택 기준](docs/common/tech-stack.md)에 따라 필요한 기술을 고르고 [신규 프로젝트 프롬프트](prompts/new-project.md)로 요구사항과 설계를 작성합니다. 환경 설정이 필요하면 `.env.example`을 참고하고 자격 증명은 승인된 방식으로 주입합니다.
-4. 작업 브랜치에서 아래 검증을 실행하고 서비스의 정적 검사, 테스트, 빌드를 CI에 추가합니다. 첫 PR은 [완료 기준](docs/common/development-guide.md)과 [Git 절차](docs/common/git-workflow.md)를 따릅니다.
+## 1. 주요 구성
 
-## 검증
+| 구분 | 목적 | 주요 구성 요소 |
+| --- | --- | --- |
+| Prompt Engineering | 반복적인 개발 요청 표준화 | prompts/ |
+| Context Engineering | 프로젝트 지식 및 개발 지침 관리 | AGENTS.md, docs/ |
+| Harness Engineering | 개발 절차, 자동 검증 및 품질 통제 | scripts/, tests/, GitHub Actions |
+| DevOps | 빌드, 배포 및 운영 표준 관리 | .github/, CI/CD 및 운영 가이드 |
 
-Git, Bash, Python 3.9 이상이 필요합니다. Windows에서는 Git Bash에서 실행합니다.
+## 2. 디렉토리 및 주요 파일
+
+| 경로 | 역할 |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | AI 공통 작업 지침 및 문서 참조 기준 |
+| [CLAUDE.md](CLAUDE.md) | Claude Code 지침 연결 |
+| [GEMINI.md](GEMINI.md) | Gemini CLI 지침 연결 |
+| [docs/common/](docs/common/) | 공통 기술, 개발, 보안 및 운영 표준 |
+| [docs/project/](docs/project/) | 프로젝트별 요구사항 및 설계 문서 양식 |
+| [prompts/](prompts/) | 신규 개발, 기능 추가 및 오류 수정 프롬프트 |
+| [scripts/](scripts/) | 공통 검증 및 자동화 스크립트 |
+| [tests/](tests/) | 검증 프로그램 및 테스트 |
+| [.github/workflows/](.github/workflows/) | GitHub Actions 자동화 |
+| [.github/pull_request_template.md](.github/pull_request_template.md) | PR 작성 양식 |
+| [.env.example](.env.example) | 환경변수 설정 예시 |
+| [CHANGELOG.md](CHANGELOG.md) | 개발 표준 변경 이력 |
+
+## 3. AI 개발 도구 사용 방법
+
+공통 작업 지침은 루트의 [AGENTS.md](AGENTS.md)에서 관리합니다.
+
+각 AI 개발 도구는 공통 지침을 직접 읽거나 전용 지침 파일을 통해
+참조하도록 구성합니다.
+
+| AI 개발 도구 | 프로젝트 지침 | 공식 문서 |
+| --- | --- | --- |
+| OpenAI Codex | AGENTS.md | [공식 안내](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| Claude Code | CLAUDE.md → AGENTS.md | [공식 안내](https://code.claude.com/docs/en/memory#agentsmd) |
+| Gemini CLI | GEMINI.md → AGENTS.md | [공식 안내](https://geminicli.com/docs/cli/gemini-md/) |
+| Cursor | AGENTS.md | [공식 안내](https://cursor.com/docs/context/rules) |
+| Google Antigravity | AGENTS.md | [공식 안내](https://antigravity.google/docs/rules/) |
+
+프로젝트 루트에서 작업을 시작하고 공통 지침의 로딩 여부를 확인합니다.
+도구 및 버전에 따라 자동 로딩되지 않으면 AGENTS.md를 직접 읽도록 요청합니다.
+
+AI는 작업 범위에 따라 필요한 문서와 프롬프트를 선택적으로 참조합니다.
+
+## 4. 신규 프로젝트 생성
+
+### 4.1 Repository 생성
+
+1. [dev-template](https://github.com/Jin2ouS/dev-template)에 접속합니다.
+2. Use this template → Create a new repository를 선택합니다.
+3. Repository명과 공개 범위를 설정합니다.
+4. 생성된 Repository를 개발 환경에 연결합니다.
+
+[GitHub Template Repository 사용 안내](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+
+### 4.2 프로젝트 초기화
+
+- README.md에 프로젝트 목적, 설치 및 실행 방법을 반영합니다.
+- [기술 스택 및 아키텍처 표준](docs/common/tech-stack.md)을 검토합니다.
+- docs/project/의 양식에 프로젝트별 요구사항과 설계를 작성합니다.
+- 필요한 환경변수와 의존성을 구성합니다.
+- 프로젝트별 테스트 및 CI/CD 환경을 구성합니다.
+- AGENTS.md에 프로젝트 고유의 지침과 참고 문서를 추가합니다.
+
+### 4.3 AI 개발 요청 예시
+
+```text
+AGENTS.md의 공통 개발 지침을 준수하고
+prompts/new-project.md를 참조하여 신규 프로젝트를 구성해줘.
+
+아래 요구사항에 따라 기술 스택을 선정하고
+docs/project/에 요구사항 및 아키텍처 설계서를 작성해줘.
+
+설계 검토 및 승인 후 구현을 시작해줘.
+
+[프로젝트 목적 및 요구사항]
+```
+
+## 5. 검증 및 CI/CD
+
+### 5.1 로컬 검증
+
+실행 환경은 Git, Bash, Python 3.9 이상입니다.
+Windows에서는 Git Bash 또는 해당 도구가 설치된 WSL 환경을 사용합니다.
 
 ```bash
 bash scripts/validate.sh
 bash tests/test-validate.sh
 ```
 
-기본 CI는 `main` push와 PR에서 같은 명령으로 필수 파일, 로컬 문서 링크, 공백·충돌 표식 및 실패 감지를 확인합니다. 템플릿의 러너 선택, 서비스 검증과 배포 후 확인은 [CI/CD 가이드](docs/common/cicd.md)를 따릅니다.
+| 실행 명령 | 검증 내용 |
+| --- | --- |
+| validate.sh | 필수 파일, 문서 링크, 공백 및 Git 충돌 표식 |
+| test-validate.sh | 검증 프로그램의 정상 동작 및 오류 감지 |
 
-## 기존 프로젝트에 확대 적용
+### 5.2 GitHub Actions
 
-템플릿 변경은 자동 동기화되지 않습니다. 별도 승인 후 프로젝트마다 표준 버전과 도입 범위를 기록하고 PR을 엽니다. 기존 스택·러너·인증·운영 설정을 보존하면서 공통 규칙과 검증을 선별 도입합니다. 프로젝트 문서와 에이전트 지침은 기존 규약에 맞춰 병합하고 적용 및 보류 항목을 PR에 남깁니다.
+기본 CI는 main 브랜치 Push 및 Pull Request에서 실행됩니다.
+
+템플릿의 기본 검증은 문서와 공통 파일의 정합성을 확인하며,
+실제 운영 배포는 수행하지 않습니다.
+
+신규 프로젝트에서는 기술 스택과 서비스 특성에 맞게
+정적 검사, 빌드, 테스트 및 배포 절차를 추가합니다.
+
+- [테스트 가이드](docs/common/testing-guide.md)
+- [Git 작업 절차](docs/common/git-workflow.md)
+- [CI/CD 가이드](docs/common/cicd.md)
+- [운영 가이드](docs/common/operations.md)
+
+## 6. 기존 프로젝트 적용 및 버전 관리
+
+- 공통 개발 표준의 변경사항은 CHANGELOG.md에 기록합니다.
+- 각 프로젝트는 적용한 공통 표준 버전을 기록합니다.
+- 템플릿 변경사항은 기존 프로젝트에 자동 동기화되지 않습니다.
+- 기존 프로젝트에는 변경사항을 비교하여 필요한 항목만 PR로 반영합니다.
+- 프로젝트별 기술 스택, 개별 지침, 인증 및 운영 설정을 보존합니다.
+- 기존 서비스에 대한 표준 확대 적용은 별도 승인 후 진행합니다.
+
+## 7. 관리 원칙
+
+- 공통 개발 표준은 신규 프로젝트에서 재사용할 수 있도록 관리합니다.
+- 프로젝트별 업무 규칙과 설계 정보는 해당 프로젝트에서 관리합니다.
+- 실제 개발 및 운영 경험에서 도출한 개선사항을 공통 표준에 반영합니다.
+- 특정 서비스에 종속적인 구현과 민감정보는 템플릿에 포함하지 않습니다.
+- 문서 간 중복과 불필요한 복잡성을 최소화합니다.
