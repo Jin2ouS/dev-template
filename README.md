@@ -1,4 +1,4 @@
-# MnTfree AI Development Template v1.1
+# MnTfree AI Development Template v1.2
 
 MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
 AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
