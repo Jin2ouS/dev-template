@@ -16,7 +16,8 @@
 | Worker / Batch | Python | 예약, 감시, 수집, 자동화 |
 | Database | SQLite (WAL) | 단일 VM 기반 소규모 서비스 |
 | ORM / Migration | SQLAlchemy + Alembic | 관계형 DB 및 스키마 관리 |
-| Authentication | Keycloak + Google (OIDC) | 통합 인증 |
+| Authentication | 자체 ID/PW | 기본 인증 |
+| Social Login | Keycloak + Google (OIDC) | 선택적 계정 연동 |
 | Infrastructure | GCP Compute Engine | 기존 단일 VM 우선 |
 | Container | Docker Compose | 컨테이너 운영 |
 | Reverse Proxy | Nginx | HTTPS 및 라우팅 |
@@ -54,8 +55,10 @@ MCP 및 AI Agent 서비스는 Python 기반 구성을 우선 검토합니다.
 
 - 외부 API는 별도 모듈로 관리하고 호출 제한, Timeout,
   재시도 및 중복 처리 방지 정책을 정의합니다.
-- Keycloak 기반 통합 인증을 우선 검토하고
-  사용자 관리 및 접근 권한은 서비스별로 정의합니다.
+- 서비스 자체 회원가입 및 ID/PW 인증을 기본으로 합니다.
+- Keycloak을 통한 Google 계정 연동은 선택적으로 지원합니다.
+- Google 계정만을 이용한 신규 회원가입은 기본적으로 차단합니다.
+- 사용자 및 접근 권한은 각 서비스에서 관리합니다.
 - 입력 검증과 접근 권한 검사는 서버에서 수행합니다.
 
 ### 인프라
