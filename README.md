@@ -1,4 +1,4 @@
-# MnTfree AI Development Template v1.2
+# MnTfree AI Development Template v1.3
 
 MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
 AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
@@ -24,6 +24,7 @@ AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
 | [GEMINI.md](GEMINI.md) | Gemini CLI 지침 연결 |
 | [docs/common/](docs/common/) | 공통 기술, 개발, 보안 및 운영 표준 |
 | [docs/project/](docs/project/) | 프로젝트별 요구사항 및 설계 문서 양식 |
+| [docs/project/project-rules.md](docs/project/project-rules.md) | 프로젝트 고유의 업무 원칙 및 개발 제한 사항 |
 | [prompts/](prompts/) | 신규 개발, 기능 추가 및 오류 수정 프롬프트 |
 | [scripts/](scripts/) | 공통 검증 및 자동화 스크립트 |
 | [tests/](tests/) | 검증 프로그램 및 테스트 |
@@ -70,7 +71,8 @@ AI는 작업 범위에 따라 필요한 문서와 프롬프트를 선택적으�
 - docs/project/의 양식에 프로젝트별 요구사항과 설계를 작성합니다.
 - 필요한 환경변수와 의존성을 구성합니다.
 - 프로젝트별 테스트 및 CI/CD 환경을 구성합니다.
-- AGENTS.md에 프로젝트 고유의 지침과 참고 문서를 추가합니다.
+- docs/project/project-rules.md에 프로젝트 고유의 지침을 작성합니다.
+- AGENTS.md의 공통 개발 지침은 유지합니다.
 
 ### 4.3 AI 개발 요청 예시
 
@@ -126,6 +128,8 @@ bash tests/test-validate.sh
 - 기존 프로젝트에는 변경사항을 비교하여 필요한 항목만 PR로 반영합니다.
 - 프로젝트별 기술 스택, 개별 지침, 인증 및 운영 설정을 보존합니다.
 - 기존 서비스에 대한 표준 확대 적용은 별도 승인 후 진행합니다.
+- 기존 프로젝트의 project-rules.md는 템플릿 업데이트 시 덮어쓰지 않습니다.
+- 프로젝트 특화 지침의 변경은 서비스 책임자의 승인을 받습니다.
 
 ## 7. 관리 원칙
 
