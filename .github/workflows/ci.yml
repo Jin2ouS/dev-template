@@ -12,15 +12,18 @@ jobs:
   template-files:
     name: Check template files
     # Keep private-fork workflows disabled while this runner is registered.
+    # Set TEMPLATE_CI_RUNNER to a dedicated label for manual self-hosted routing.
     runs-on: >-
       ${{
         github.repository == 'Jin2ouS/dev-template' &&
-        vars.TEMPLATE_CI_RUNNER == 'dev-template-hp-linux-x64' &&
         github.event.sender.type == 'User' &&
         (github.event_name == 'push' ||
           (github.event.pull_request.head.repo.full_name == github.repository &&
            github.event.pull_request.user.type == 'User')) &&
-        'dev-template-hp-linux-x64' || 'ubuntu-latest'
+        ((vars.TEMPLATE_CI_RUNNER == 'dev-template-n100-linux-x64' &&
+          'dev-template-n100-linux-x64') ||
+         (vars.TEMPLATE_CI_RUNNER == 'dev-template-hp-linux-x64' &&
+          'dev-template-hp-linux-x64')) || 'ubuntu-latest'
       }}
     timeout-minutes: 5
     steps:
