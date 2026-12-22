@@ -5,11 +5,11 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 COMMON = ("tech-stack", "security", "git-workflow",
-          "testing-guide", "cicd", "operations")
+          "testing-guide", "cicd", "operations", "ui-ux-guide")
 PROJECT = ("project-rules", "requirements", "architecture", "database", "api")
 PROMPTS = ("new-project", "feature-request", "bug-fix")
 REQUIRED = (
-    "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "CHANGELOG.md",
+    "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "DEV-TEMPLATE-CHANGELOG.md",
     ".env.example", ".gitignore", ".gitattributes", ".github/pull_request_template.md",
     ".github/workflows/ci.yml", "scripts/validate.sh", "scripts/validate_docs.py",
     "tests/test-validate.sh", "tests/test_validate.py",
