@@ -23,6 +23,7 @@
 | scripts/validate.sh | 수정 | 변경 경로 반영 |
 | scripts/validate_docs.py | 수정 | 변경 경로 및 필수 문서 반영 |
 | tests/test_validate.py | 수정 | 변경 경로 반영 |
+| docs/common/git-workflow.md | 수정 | 원본 덮어쓰기 |
 
 기존 프로젝트의 CHANGELOG.md 및 프로젝트 특화 문서는 유지합니다.
 
