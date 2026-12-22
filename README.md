@@ -1,4 +1,4 @@
-# MnTfree AI Development Template v1.4
+# MnTfree AI Development Template v1.5
 
 MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
 AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
@@ -31,7 +31,8 @@ AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
 | [.github/workflows/](.github/workflows/) | GitHub Actions 자동화 |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | PR 작성 양식 |
 | [.env.example](.env.example) | 환경변수 설정 예시 |
-| [CHANGELOG.md](CHANGELOG.md) | 개발 표준 변경 이력 |
+| [docs/common/ui-ux-guide.md](docs/common/ui-ux-guide.md) | 공통 UI/UX 설계 표준 |
+| [DEV-TEMPLATE-CHANGELOG.md](DEV-TEMPLATE-CHANGELOG.md) | 공통 개발 표준 버전 및 변경 파일 이력 |
 
 ## 3. AI 개발 도구 사용 방법
 
@@ -122,14 +123,46 @@ bash tests/test-validate.sh
 
 ## 6. 기존 프로젝트 적용 및 버전 관리
 
-- 공통 개발 표준의 변경사항은 CHANGELOG.md에 기록합니다.
-- 각 프로젝트는 적용한 공통 표준 버전을 기록합니다.
-- 템플릿 변경사항은 기존 프로젝트에 자동 동기화되지 않습니다.
-- 기존 프로젝트에는 변경사항을 비교하여 필요한 항목만 PR로 반영합니다.
-- 프로젝트별 기술 스택, 개별 지침, 인증 및 운영 설정을 보존합니다.
-- 기존 서비스에 대한 표준 확대 적용은 별도 승인 후 진행합니다.
-- 기존 프로젝트의 project-rules.md는 템플릿 업데이트 시 덮어쓰지 않습니다.
-- 프로젝트 특화 지침의 변경은 서비스 책임자의 승인을 받습니다.
+### 6.1 파일 관리 원칙
+
+- 공통 개발 표준은 dev-template에서 통합 관리합니다.
+- 공통 파일은 모든 적용 프로젝트에서 원본과 동일하게 유지합니다.
+- 프로젝트 고유의 요구사항, 설계, 업무 규칙 및 운영 설정은 각 프로젝트에서 관리합니다.
+
+| 파일 및 디렉토리 | 관리 구분 | 업데이트 방식 |
+| --- | --- | --- |
+| AGENTS.md, CLAUDE.md, GEMINI.md | 공통 | 원본 복사 |
+| docs/common/ | 공통 | 원본 복사 |
+| prompts/ | 공통 | 원본 복사 |
+| .github/pull_request_template.md | 공통 | 원본 복사 |
+| DEV-TEMPLATE-CHANGELOG.md | 공통 | 원본 복사 |
+| README.md, CHANGELOG.md | 프로젝트 고유 | 기존 문서 유지 |
+| docs/project/ | 프로젝트 고유 | 기존 문서 유지 |
+| scripts/, tests/ | 공통 및 프로젝트별 구현 | 기존 구현을 보존하며 필요한 변경 반영 |
+| .github/workflows/ | 프로젝트별 구현 | 기존 CI/CD 구성 유지 |
+
+### 6.2 버전 관리
+
+- 공통 개발 표준의 버전, 변경 내용 및 변경 파일 목록은 DEV-TEMPLATE-CHANGELOG.md에 기록합니다.
+- 신규 버전 확정 시 해당 버전의 Git 태그를 생성합니다.
+- 변경 파일은 신규, 수정, 이름 변경 및 삭제 여부를 구분하여 기록합니다.
+- 적용 프로젝트의 공통 표준 버전은 DEV-TEMPLATE-CHANGELOG.md를 기준으로 확인합니다.
+
+### 6.3 기존 프로젝트 업데이트
+
+1. 현재 프로젝트에 적용된 공통 개발 표준 버전을 확인합니다.
+2. DEV-TEMPLATE-CHANGELOG.md에서 대상 버전까지의 변경 파일을 확인합니다.
+3. 변경된 공통 파일만 원본 그대로 복사합니다.
+4. 프로젝트별 구현 및 특화 지침을 보존합니다.
+5. 원본과 적용 파일의 동일성을 확인합니다.
+6. DEV-TEMPLATE-CHANGELOG.md를 복사하고 Git에 반영합니다.
+
+- 공통 파일을 임의로 수정, 요약 또는 재작성하지 않습니다.
+- 단순 공통 지침 업데이트는 서비스 테스트, 빌드 및 재배포를 수행하지 않습니다.
+- 프로젝트 자체 검증 프로그램이나 CI/CD 구현은 일괄 덮어쓰지 않습니다.
+- 기존 프로젝트의 project-rules.md는 덮어쓰지 않습니다.
+- 여러 버전을 건너뛰어 업데이트할 경우 중간 버전의 변경 파일을 포함합니다.
+- 프로젝트 고유의 README.md 및 CHANGELOG.md는 유지합니다.
 
 ## 7. 관리 원칙
 
