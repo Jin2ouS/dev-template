@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = (
-    "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "CHANGELOG.md",
+    "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "DEV-TEMPLATE-CHANGELOG.md",
     ".env.example", ".gitignore", ".gitattributes", ".github/pull_request_template.md",
     ".github/workflows/ci.yml", "docs/common", "docs/project", "prompts", "scripts", "tests",
 )
