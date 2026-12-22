@@ -1,4 +1,30 @@
-# 변경 이력
+# MnTfree Dev-Template 변경 이력
+
+## v1.5 (2026-12-22)
+
+### 주요 변경사항
+
+- 공통 개발 표준과 프로젝트 자체 변경 이력 분리
+- 버전별 변경 파일 및 적용 방식 기록
+- 원본 파일 복사 방식의 표준 업데이트 절차 수립
+- 공통 지침의 동일성 유지 및 임의 수정 방지
+- 단순 지침 업데이트에 대한 불필요한 테스트, 빌드 및 배포 생략
+- 공통 UI/UX 설계 표준 신설
+- 팝업, 입력 활성화, 선택 컴포넌트 및 숫자 표시 형식 표준화
+
+### 변경 파일
+
+| 파일 | 변경 유형 | 기존 프로젝트 적용 방식 |
+| --- | --- | --- |
+| AGENTS.md | 수정 | 원본 덮어쓰기 |
+| docs/common/ui-ux-guide.md | 신규 | 원본 복사 |
+| DEV-TEMPLATE-CHANGELOG.md | 이름 변경 및 수정 | 원본 복사 |
+| README.md | 수정 | 프로젝트 고유 문서 유지 |
+| scripts/validate.sh | 수정 | 변경 경로 반영 |
+| scripts/validate_docs.py | 수정 | 변경 경로 및 필수 문서 반영 |
+| tests/test_validate.py | 수정 | 변경 경로 반영 |
+
+기존 프로젝트의 CHANGELOG.md 및 프로젝트 특화 문서는 유지합니다.
 
 ## v1.4 (2026-12-21)
 
@@ -8,6 +34,16 @@
 - GitHub Hosted → N100 → HP 순서의 러너 운영 정책 문서화
 - 불필요한 PR 분할 및 반복 승인·검수 방지, PR 양식 간소화
 - 작업 소요 시간, CI·배포 횟수, 토큰 사용량 등 개발 생산성 보고 기준 추가
+
+### 변경 파일
+
+- AGENTS.md
+- docs/common/testing-guide.md
+- docs/common/cicd.md
+- docs/common/git-workflow.md
+- .github/pull_request_template.md
+- README.md
+- CHANGELOG.md
 
 ## v1.3 (2026-12-16)
 
