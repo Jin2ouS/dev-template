@@ -67,13 +67,30 @@ printf 'OK fixture port failure left no test containers, networks, volumes or sc
 # and synthetic queue isolate package resolution changes from the host dpkg state.
 awk '/^cat > "\$hook" <<.APT_GUARD./ {copy=1; next} /^APT_GUARD$/ {copy=0} copy' \
     scripts/runner-setup.sh > "$scratch/guard"
-[[ -s $scratch/guard ]]
+awk '/^cat > "\$scratch\/check-archives.py" <<.APT_ARCHIVES./ {copy=1; next} /^APT_ARCHIVES$/ {copy=0} copy' \
+    scripts/runner-setup.sh > "$scratch/check-archives.py"
+[[ -s $scratch/guard && -s $scratch/check-archives.py ]]
+if bash scripts/runner-setup.sh --expect-os ubuntu:26.04 --package bash --apply > "$scratch/reviewed-log" 2>&1; then
+    exit 1
+fi
+grep -F 'apply requires the exact package versions from the reviewed plan' "$scratch/reviewed-log"
+mkdir "$scratch/reviewed-bin"
+printf '#!/usr/bin/env bash\nprintf "  Candidate: 1.1\\n"\n' > "$scratch/reviewed-bin/apt-cache"
+printf '#!/usr/bin/env bash\n[[ $1 == --simulate ]] || exit 91\nprintf "Inst mntfree-fixture-plan (1.1 fixture [amd64])\\n"\n' \
+    > "$scratch/reviewed-bin/apt-get"
+chmod +x "$scratch/reviewed-bin/"*
+# shellcheck disable=SC1091
+. /etc/os-release
+if PATH="$scratch/reviewed-bin:$PATH" bash scripts/runner-setup.sh --expect-os "$ID:$VERSION_ID" \
+    --package mntfree-fixture-plan --reviewed mntfree-fixture-plan=1.0 --apply > "$scratch/reviewed-log" 2>&1; then
+    exit 1
+fi
+grep -Fx 'ERROR APT plan differs from the reviewed package versions' "$scratch/reviewed-log"
 mkdir -p "$scratch/package/DEBIAN"
 printf 'Package: mntfree-test\nVersion: 1.0\nArchitecture: all\nMaintainer: Fixture <fixture@example.invalid>\nDescription: fixture\n' \
     > "$scratch/package/DEBIAN/control"
 dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 printf 'mntfree-test 1.0\n' > "$scratch/approved"
-: > "$scratch/maintainers"
 good_action="mntfree-test - - none < 1.0 all none $scratch/fixture.deb"
 bad_dependency="unexpected-dependency 1.0 amd64 none < 2.0 amd64 none $scratch/fixture.deb"
 guard() {
@@ -92,8 +109,36 @@ chmod +x "$scratch/package/DEBIAN/postinst"
 dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 if guard "$good_action"; then exit 1; fi
 [[ ! -e $scratch/validated ]]
-grep -F 'mntfree-test=1.0 declares a maintainer script or trigger' "$scratch/rejected"
-printf 'mntfree-test 1.0\n' > "$scratch/maintainers"
-guard "$good_action"
-[[ -f $scratch/validated ]]
-printf 'OK maintainer hook requires an exception for the exact package version\n'
+grep -Fx 'archive guard: package declares a maintainer script or trigger' "$scratch/rejected"
+rm -- "$scratch/package/DEBIAN/postinst"
+printf 'Replaces: mntfree-existing\n' >> "$scratch/package/DEBIAN/control"
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+if guard "$good_action"; then exit 1; fi
+grep -Fx 'archive guard: package declares Replaces' "$scratch/rejected"
+[[ ! -e $scratch/validated ]]
+printf 'OK APT guard rejected a package that could implicitly replace an existing package\n'
+
+sed -i '/^Replaces:/d' "$scratch/package/DEBIAN/control"
+mkdir -p "$scratch/package/usr/share/mntfree-fixture" "$scratch/root/usr/share/mntfree-fixture"
+printf 'new payload\n' > "$scratch/package/usr/share/mntfree-fixture/item"
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+archive_guard=(python3 "$scratch/check-archives.py" "$scratch/root" "$scratch/fixture.deb")
+"${archive_guard[@]}"
+printf 'existing local payload\n' > "$scratch/root/usr/share/mntfree-fixture/item"
+if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
+grep -F 'would overwrite or traverse an existing path' "$scratch/archive-log"
+[[ $(cat "$scratch/root/usr/share/mntfree-fixture/item") == 'existing local payload' ]]
+rm -- "$scratch/root/usr/share/mntfree-fixture/item"
+mkdir -p "$scratch/root/var/lib/dpkg"
+: > "$scratch/root/var/lib/dpkg/status"
+chmod 700 "$scratch/root/usr/share/mntfree-fixture"
+dpkg --root="$scratch/root" --log="$scratch/dpkg.log" --force-not-root --install "$scratch/fixture.deb" >/dev/null
+[[ $(cat "$scratch/root/usr/share/mntfree-fixture/item") == 'new payload' ]]
+[[ $(stat -c %a "$scratch/root/usr/share/mntfree-fixture") == 700 ]]
+before=$(sha256sum "$scratch/root/var/lib/dpkg/status")
+printf 'OK guarded fixture installed through dpkg in an isolated root\n'
+rm -- "$scratch/root/usr/share/mntfree-fixture/item"
+if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
+grep -F 'touches an owned or reserved dpkg path' "$scratch/archive-log"
+[[ $(sha256sum "$scratch/root/var/lib/dpkg/status") == "$before" ]]
+printf 'OK archive guard preserved an existing local file and rejected an absent dpkg-owned file\n'

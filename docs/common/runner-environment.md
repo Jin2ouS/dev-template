@@ -85,15 +85,21 @@ bash scripts/runner-setup.sh --expect-os ubuntu:24.04 \
   --package libnspr4 --package libnss3 --package libasound2t64
 ```
 
-필요한 후보를 확인한 관리자가 같은 명령에 `--apply`를 추가하면 APT가
-실제 패키지 작업 목록을 잠금 상태에서 검사합니다. 계획에 없던 패키지,
-다른 버전, 기존 패키지 변경 및 삭제가 발견되면 dpkg 실행 전에 중단합니다.
-패키지의 서비스 활성화 파일은 거부합니다. 새 패키지의 maintainer script나
-trigger가 필요한 경우 해당 버전의 패키지 제어 파일을 검토하고 서비스에
-영향이 없는 경우에만 `--allow-maintainer NAME=VERSION`을 지정합니다.
-기존 시스템의 APT 정책과 dpkg 트리거는 적용되며 Ubuntu needrestart는
-목록만 표시합니다. 재시도 시 설치 상태를 다시 확인합니다. Docker 설치,
-OS 업그레이드 및 러너 재등록은 별도 절차입니다.
+관리자는 계획에 표시된 모든 신규 패키지와 의존성의 정확한 버전을
+`--reviewed NAME=VERSION`으로 각각 전달한 뒤 `--apply`를 사용합니다.
+적용 시점의 계획이 검토 목록과 다르거나, APT가 잠금 상태에서 만든
+실제 작업 목록이 계획과 다르면 dpkg 실행 전에 중단합니다. 재시도에서
+이미 설치된 검토 항목은 버전이 그대로일 때 건너뜁니다.
+
+일반 디렉터리를 공유하는 신규 `/usr` 파일만 적용합니다. 기존 파일이나
+dpkg에 기록된 파일, 우회 경로 또는 권한 재정의가 있는 경로, 패키지 간
+중복 파일, 링크, 특수 파일과 시스템 활성화 파일은 거부합니다.
+`Replaces`, `Breaks`, `Conflicts`, maintainer script 또는 trigger를
+선언하는 패키지는 별도 관리자 설치 절차가 필요합니다.
+기존 시스템 APT hook과 dpkg trigger의 영향은 관리자 검토 범위이며,
+이 스크립트는 Ubuntu needrestart에 목록 표시 모드를 요청합니다.
+실행 중 호스트의 파일과 패키지 관리자 설정을 다른 관리 작업에서
+변경하지 않습니다. Docker 설치, OS 업그레이드 및 러너 재등록은 별도 절차입니다.
 
 ### 실행별 Compose 자원
 
