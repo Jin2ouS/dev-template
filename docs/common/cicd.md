@@ -23,8 +23,9 @@
 - GitHub Free 포함 사용량을 우선 사용하고 일반 CI는 Hosted를 기본으로 합니다.
 - Hosted를 사용할 수 없거나 포함 사용량이 소진되면 승인된 N100, HP 순으로 전환합니다. 사용자 지정 HP 우선 운영도 지원합니다.
 - CI, 게시, 배포, 원복에는 동일한 러너 선택 정책을 적용합니다. 작업 특성상 예외가 필요하면 프로젝트 문서에 이유와 실제 지원 환경을 명시합니다.
-- Repository Variable은 `CI_RUNNER=hosted|n100|hp`를 공통 목표로 합니다. 저장소별 기존 이름·값은 호환 기간과 검증을 거쳐 변경합니다. 유효하지 않은 값은 명확한 오류로 처리하고 의도하지 않은 러너로 실행하지 않습니다.
-- 자체 러너는 공통 시스템 라벨과 저장소·장비 전용 라벨 `<project>-ci-n100`, `<project>-ci-hp`를 사용합니다. 라벨만 변경하는 경우 불필요하게 재등록하지 않습니다.
+- Repository Variable은 `CI_RUNNER`이며 값은 정확히 `hosted`, `n100`, `hp` 중 하나입니다. 유효하지 않은 값은 러너를 배정하기 전에 오류로 처리합니다.
+- 신규 자체 러너 등록 이름은 `<project>-runner-<device>`이고 공통 시스템 라벨과 별도로 `<project>-ci-<device>` 라벨을 지정합니다. `<device>`는 `n100` 또는 `hp`입니다.
+- 정상 동작하는 기존 러너는 이름 통일을 위해 재등록하지 않습니다. 기존 등록에 장비별 표준 라벨을 추가하고 현재 라벨과 선택 변수는 호환 기간과 검증을 거쳐 전환합니다.
 - 가동·라벨·도구·인증 가능 여부를 [러너 환경 가이드](runner-environment.md)에 따라 확인합니다. GitHub의 자동 재배정을 전제하지 않고 실제 지원하는 전환 절차를 검증합니다.
 - 추가 비용 또는 결제·공개 범위 변경은 별도 승인합니다. 월 전체 GitHub 지출 $20 이내에서 사용자와 검토하는 것은 가능하나 자동 지출 승인이 아닙니다.
 - GitHub 요금 및 저장 한도는 공식 정책과 계정의 실제 상태를 확인합니다. 자체 러너와 저장용량 한도는 서로 다른 문제입니다.
@@ -66,6 +67,8 @@
 
 GitHub는 self-hosted 실행 시간에 요금을 부과하지 않습니다. 등록 후에도 Actions가 계정 수준에서 시작을 차단하면 전용 러너를 회수하고, 같은 SHA에서 두 로컬 검증 명령을 실행한 증거를 PR에 남깁니다. GitHub CI 결과는 미검증으로 기록합니다. [GitHub Actions 요금](https://docs.github.com/en/actions/concepts/billing-and-usage) · [비공개 fork 워크플로 설정](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-the-fork-policy-for-a-private-repository)
 
-위 기존 전용 변수·라벨과 워크플로는 이번 개정안에서 즉시 변경하지 않습니다. 공통 선택 변수 적용 시 실제 등록 상태와 비공개 fork·저권한 보호를 점검하고, 기존 필수 체크를 유지하며 별도 환경 정비 단계에서 전환합니다.
+이 저장소의 기존 전용 변수와 라벨은 전환 시점까지 사용합니다. `CI_RUNNER`로 전환하려면 실제 등록에 `dev-template-ci-n100`과 `dev-template-ci-hp` 라벨을 준비하고, 비공개 fork·저권한 보호와 기존 필수 체크를 유지한 상태로 실제 배정을 확인합니다.
+
+템플릿 CI에서 `Jin-N100-dev-template`과 `dev-template-runner-n100`은 동일한 N100 격리 검증을 사용합니다. 이 경로는 스크립트 구문과 기본 도구를 확인하고 Docker 스모크 테스트는 미검증으로 기록합니다.
 
 공식 참고: [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [GitHub Packages 비용](https://docs.github.com/en/billing/concepts/product-billing/github-packages) · [Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)

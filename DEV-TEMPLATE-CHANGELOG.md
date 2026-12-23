@@ -2,6 +2,11 @@
 
 ## 다음 변경
 
+- 신규 자체 러너 이름을 `<project>-runner-<device>`, 장비별 라벨을
+  `<project>-ci-<device>`로 정의합니다. Repository Variable은
+  `CI_RUNNER`이며 `hosted`, `n100`, `hp`를 지원합니다.
+  정상 동작하는 기존 등록 이름은 보존합니다.
+
 - 공통 러너 스크립트 `scripts/runner-preflight.sh`, `scripts/runner-setup.sh`,
   `scripts/runner-cleanup.sh`를 추가합니다. 프로젝트별 고정 버전과 기존
   인증 경로를 유지하며 필요한 스크립트와 러너 가이드를 함께 적용합니다.
