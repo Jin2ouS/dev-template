@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 COMMON = ("tech-stack", "security", "git-workflow",
-          "testing-guide", "cicd", "operations", "ui-ux-guide")
+          "testing-guide", "cicd", "operations", "ui-ux-guide", "runner-environment")
 PROJECT = ("project-rules", "requirements", "architecture", "database", "api")
 PROMPTS = ("new-project", "feature-request", "bug-fix")
 REQUIRED = (

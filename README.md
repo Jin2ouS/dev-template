@@ -1,4 +1,4 @@
-# MnTfree AI Development Template v1.5
+# MnTfree AI Development Template v2.0
 
 MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
 AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
@@ -32,6 +32,7 @@ AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
 | [.github/pull_request_template.md](.github/pull_request_template.md) | PR 작성 양식 |
 | [.env.example](.env.example) | 환경변수 설정 예시 |
 | [docs/common/ui-ux-guide.md](docs/common/ui-ux-guide.md) | 공통 UI/UX 설계 표준 |
+| [docs/common/runner-environment.md](docs/common/runner-environment.md) | 자체 러너 환경 및 사전 점검 표준 |
 | [DEV-TEMPLATE-CHANGELOG.md](DEV-TEMPLATE-CHANGELOG.md) | 공통 개발 표준 버전 및 변경 파일 이력 |
 
 ## 3. AI 개발 도구 사용 방법
@@ -120,6 +121,7 @@ bash tests/test-validate.sh
 - [Git 작업 절차](docs/common/git-workflow.md)
 - [CI/CD 가이드](docs/common/cicd.md)
 - [운영 가이드](docs/common/operations.md)
+- [러너 환경 가이드](docs/common/runner-environment.md)
 
 ## 6. 기존 프로젝트 적용 및 버전 관리
 
@@ -160,6 +162,8 @@ bash tests/test-validate.sh
 - 공통 파일을 임의로 수정, 요약 또는 재작성하지 않습니다.
 - 단순 공통 지침 업데이트는 서비스 테스트, 빌드 및 재배포를 수행하지 않습니다.
 - 프로젝트 자체 검증 프로그램이나 CI/CD 구현은 일괄 덮어쓰지 않습니다.
+- 러너 환경 및 GitHub Variables·권한·배포 인증의 실제 전환은 공통 표준 개정 이후 승인된 환경 정비 단계에서 수행합니다.
+- 실행 스크립트나 CI 변경은 기능 검증을 수행하되 문서 전용 변경으로 운영 배포를 실행하지 않습니다.
 - 기존 프로젝트의 project-rules.md는 덮어쓰지 않습니다.
 - 여러 버전을 건너뛰어 업데이트할 경우 중간 버전의 변경 파일을 포함합니다.
 - 프로젝트 고유의 README.md 및 CHANGELOG.md는 유지합니다.

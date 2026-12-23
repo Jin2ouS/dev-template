@@ -54,6 +54,14 @@ def main():
         verify(project, "leftover conflict marker")
         readme.write_bytes(original)
 
+        (project / "docs/common/runner-environment.md").unlink()
+        verify(project, "필수 파일이 없거나 비어 있습니다: docs/common/runner-environment.md")
+        shutil.copyfile(
+            ROOT / "docs/common/runner-environment.md",
+            project / "docs/common/runner-environment.md",
+        )
+        verify(project)
+
         (project / "docs/project/api.md").unlink()
         verify(project, "docs/project/api.md")
         shutil.copyfile(ROOT / "docs/project/api.md", project / "docs/project/api.md")
