@@ -58,14 +58,11 @@
 - 배포 후 실행 버전, Health Check, 로그인, 주요 기능, 데이터, Worker 및 예약 수집 상태를 확인합니다. 운영에서만 확인할 항목과 시점을 분리하며 검증 목적으로 실주문을 보내지 않습니다.
 - 배포 실패 시 안전하게 기존 버전을 유지 또는 원복하고, 검증·게시·승인·실제 운영 적용·사후 확인을 구분하여 보고합니다.
 
-## 6. dev-template 자체 CI의 기존 전용 러너 보호 (전환 전 유지)
+## 6. dev-template 자체 CI
 
-비공개 `Jin2ouS/dev-template`에서 저장소 Actions 변수 `TEMPLATE_CI_RUNNER=dev-template-hp-linux-x64`를 승인 후 설정하면, 사용자에 의한 `main` push와 같은 저장소의 사용자 PR이 이 전용 라벨을 사용합니다. 조건에 맞지 않으면 이벤트 실행이 허용된 경우 `ubuntu-latest`를 사용합니다. 파생 저장소도 호스팅 러너가 기본입니다. 기능 브랜치는 PR 이벤트로 검사하고 기본 브랜치 반영은 push 이벤트로 확인합니다.
+이 저장소의 템플릿 CI는 GitHub 호스팅 `ubuntu-latest`에서 실행합니다. 기능 브랜치는 `pull_request`에서 검사하고 `main` 반영은 `push`에서 확인합니다. 두 이벤트에서 `Check template files` 체크를 유지합니다.
 
-등록 전 저장소가 비공개이고 private fork의 PR 워크플로 실행이 꺼져 있는지 확인합니다. 이 설정을 유지해야 fork가 워크플로 자체를 바꾸어 라벨을 직접 요청하는 것도 차단됩니다. 저장소에 코드를 올릴 권한은 신뢰된 담당자로 관리합니다. 현장 담당자가 HP의 기존 업무와 공존 여부를 확인한 뒤, 별도 승인 후 전용 Linux x64 WSL 환경의 격리된 등록 폴더와 저권한 계정에서 한 작업만 실행합니다. 호스트 서비스의 파일·SSH 자격 증명·Docker 소켓·운영 네트워크 접근을 격리합니다.
+워크플로에는 `contents: read`만 부여하고 체크아웃 자격 증명을 작업 디렉터리에 보존하지 않습니다. 템플릿·문서 검사, 러너 스크립트 회귀 검사, Docker 격리 및 정리 검증은 호스팅 실행 환경에서 수행합니다. 공개 전 저장소에 연결된 자체 러너와 기존 선택 변수를 정리하고, 포크 PR에는 읽기 전용 토큰과 시크릿 미전달 정책을 적용합니다.
 
-GitHub는 self-hosted 실행 시간에 요금을 부과하지 않습니다. 등록 후에도 Actions가 계정 수준에서 시작을 차단하면 전용 러너를 회수하고, 같은 SHA에서 두 로컬 검증 명령을 실행한 증거를 PR에 남깁니다. GitHub CI 결과는 미검증으로 기록합니다. [GitHub Actions 요금](https://docs.github.com/en/actions/concepts/billing-and-usage) · [비공개 fork 워크플로 설정](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-the-fork-policy-for-a-private-repository)
-
-위 기존 전용 변수·라벨과 워크플로는 이번 개정안에서 즉시 변경하지 않습니다. 공통 선택 변수 적용 시 실제 등록 상태와 비공개 fork·저권한 보호를 점검하고, 기존 필수 체크를 유지하며 별도 환경 정비 단계에서 전환합니다.
 
 공식 참고: [GitHub Actions 비용](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [GitHub Packages 비용](https://docs.github.com/en/billing/concepts/product-billing/github-packages) · [Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)

@@ -11,20 +11,7 @@ permissions:
 jobs:
   template-files:
     name: Check template files
-    # Keep private-fork workflows disabled while this runner is registered.
-    # Set TEMPLATE_CI_RUNNER to a dedicated label for manual self-hosted routing.
-    runs-on: >-
-      ${{
-        github.repository == 'Jin2ouS/dev-template' &&
-        github.event.sender.type == 'User' &&
-        (github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository &&
-           github.event.pull_request.user.type == 'User')) &&
-        ((vars.TEMPLATE_CI_RUNNER == 'dev-template-n100-linux-x64' &&
-          'dev-template-n100-linux-x64') ||
-         (vars.TEMPLATE_CI_RUNNER == 'dev-template-hp-linux-x64' &&
-          'dev-template-hp-linux-x64')) || 'ubuntu-latest'
-      }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -34,24 +21,11 @@ jobs:
         run: bash scripts/validate.sh
       - name: Test validation behavior
         run: bash tests/test-validate.sh
-      - name: Collect registered runner inventory
-        if: runner.environment == 'self-hosted'
-        run: |
-          status=0
-          bash scripts/runner-preflight.sh verify --full --docker --unshare || status=$?
-          printf 'Runner inventory exit status %s\n' "$status"
-
       - name: Test runner scripts and isolation
         if: github.repository == 'Jin2ouS/dev-template'
         env:
           SMOKE_IMAGE: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
         run: |
-          if [[ "$RUNNER_NAME" == Jin-N100-dev-template ]]; then
-            for script in scripts/runner-{preflight,setup,cleanup}.sh; do bash -n "$script"; done
-            bash scripts/runner-preflight.sh verify
-            printf 'UNVERIFIED Docker smoke: this registered runner intentionally has no Docker socket\n'
-            exit
-          fi
           export MNTFREE_SCOPE_JOURNAL="$RUNNER_TEMP/mntfree-scopes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
           docker image inspect "$SMOKE_IMAGE" >/dev/null 2>&1 || docker pull "$SMOKE_IMAGE"
           bash tests/test-runner.sh "$SMOKE_IMAGE"
