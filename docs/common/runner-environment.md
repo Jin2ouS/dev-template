@@ -40,10 +40,80 @@
 
 ## 5. 공통 스크립트 설계 및 적용
 
-| 도구 (구현안) | 역할 |
+| 도구 | 역할 |
 | --- | --- |
 | scripts/runner-preflight.sh | 작업 유형별 도구·버전·권한·의존성의 읽기 전용 점검 및 누락 목록 출력. 작업에 필요하지 않은 도구를 이유로 실패하지 않음 |
 | scripts/runner-setup.sh | 지원 OS와 버전을 확인한 뒤 관리자 승인 범위에서 누락 패키지만 설치. 먼저 설치 계획을 표시하며 전체 OS 업그레이드·권한 확대 금지 |
 | scripts/runner-cleanup.sh | 현재 실행 ID 소유의 임시 파일·Compose 자원만 정리. 운영·공유 자원 보존 |
 
-위 스크립트의 실제 패키지 매핑, 버전 고정, 권한 검사와 테스트는 N100·HP 환경 조사 및 개정안 승인 후 구현합니다. 승인되지 않은 설치나 운영 설정 변경을 실행하지 않습니다.
+### 사전 점검과 설치
+
+실제 러너 계정으로 승인된 Bash 환경에서 실행합니다. `verify`는 기본 도구를,
+`browser`는 Node/npm과 프로젝트가 넘긴 Chromium 바이너리를 점검합니다.
+`publish`는 Docker/Compose 및 gh/jq를, `deploy`는 Docker/Compose 및 SSH
+클라이언트를 점검합니다. 작업에서 추가로 필요한 항목을 `--tool`과
+`--package`로 전달합니다. `--full`은 호스트 인벤토리에 사용합니다. 프로젝트
+설정 단계에서 Python이나 Node를 설치한다면 그 단계 이후 같은 계정에서
+앱 도구를 다시 확인합니다.
+
+```bash
+bash scripts/runner-preflight.sh verify --full --docker
+bash scripts/runner-preflight.sh browser --chromium "$LOCKED_CHROMIUM" --launch-chromium
+```
+
+`--unshare`는 사용자 및 네트워크 네임스페이스의 내부 루프백을 확인합니다.
+`--smoke IMAGE`는 로컬 Docker 소켓에서 이미 확보한 다이제스트 고정 BusyBox로
+임시 Compose 컨테이너를 띄우고 동적 루프백 포트를 조회한 뒤 정리합니다.
+독립 실행에서는 아래 정리 계약의 GitHub 실행 식별자를 지정합니다.
+`MISSING`, `PERMISSION`, `NETWORK`, `ERROR`는 실패 상태이고 명시적으로
+실행하지 않은 검증은 `UNVERIFIED`로 기록합니다.
+
+`--probe-auth`에 `--github OWNER/REPO`와 필요하면 `--job-id ID`,
+`--manifest ghcr.io/…@sha256:…`, `--ssh HOST`와 필요하면
+`--ssh-manifest ghcr.io/…@sha256:…`를 전달합니다. 이미 설정한 CLI 인증,
+Docker 자격 증명과 SSH 설정을 이용해 읽기 결과만 출력합니다. 로그 원문과
+인증 응답은 폐기합니다. SSH는 비대화형으로 기존 호스트 키를 검사합니다.
+
+설치 입력은 Debian/Ubuntu Linux x64의 정확한 `ID:VERSION_ID`와 해당 OS에서
+승인한 `--package` 목록입니다. Chromium 목록은 프로젝트 잠금 버전의
+Playwright OS별 필요 목록과 실제 `ldd`를 대조해 작성합니다. 예를 들어
+Ubuntu 24.04에서 `libasound2t64`가 승인된 의존성이라면 다음과 같이 계획을
+확인합니다.
+
+```bash
+bash scripts/runner-setup.sh --expect-os ubuntu:24.04 \
+  --package libnspr4 --package libnss3 --package libasound2t64
+```
+
+필요한 후보가 모두 확인되면 관리자가 같은 명령에 `--apply`를 추가합니다.
+이미 설치된 패키지는 유지하고 APT 시뮬레이션에서 변경 또는 제거되는 기존
+패키지가 있으면 중단합니다. 재시도 시 설치 상태를 다시 확인합니다. Docker
+설치, OS 업그레이드 및 러너 재등록은 이 절차의 범위 밖입니다.
+
+### 실행별 Compose 자원
+
+`runner-cleanup.sh init --docker`는 `GITHUB_REPOSITORY`, `GITHUB_RUN_ID`,
+`GITHUB_RUN_ATTEMPT`, `GITHUB_JOB`와 연결된 Docker 데몬을 기록하고
+Linux `/tmp`에 실행 디렉터리를 만듭니다. 무작위 접미사가 같은 job 이름을
+공유하는 매트릭스 실행을 구분합니다. Compose 입력 파일을 이 디렉터리에
+두고 디렉터리 basename을 `docker compose --project-name`에 전달합니다.
+Compose가 부여하는 프로젝트 라벨에 더해, 이 실행에서 생성하는 서비스,
+네트워크, 이름이 지정된 볼륨 각각에 `io.mntfree.runner.scope`를
+같은 basename으로 지정합니다. Compose 기본 볼륨 이름을 사용합니다.
+동적 포트는 `127.0.0.1::8080`처럼 요청하고 `docker compose port SERVICE 8080`으로
+할당값을 읽습니다. 다른 실행의 서비스나 볼륨을 이 범위에 연결하지 않습니다.
+
+```bash
+scope=$(bash scripts/runner-cleanup.sh init --docker)
+project=${scope##*/}
+# 같은 scope와 project를 스모크 단계와 always() 정리 단계에 전달합니다.
+bash scripts/runner-cleanup.sh cleanup "$scope"
+bash scripts/runner-cleanup.sh cleanup "$scope" --apply
+```
+
+Docker를 쓰지 않는 작업은 `init`을 호출해 파일 디렉터리만 등록합니다.
+정리는 기본적으로 계획을 표시합니다. 적용 시 같은 UID·실행·시도·job·
+데몬을 확인하고 두 라벨이 일치하는 자원만 삭제합니다. 다른 컨테이너가
+사용 중인 네트워크나 볼륨은 그대로 두고 실패를 반환합니다. 일부 삭제에
+실패하면 소유 기록을 남겨 동일한 실행 식별자로 재시도합니다. 이미지,
+인증 파일 및 등록 경로는 정리 대상에 포함하지 않습니다.

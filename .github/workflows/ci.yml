@@ -34,3 +34,24 @@ jobs:
         run: bash scripts/validate.sh
       - name: Test validation behavior
         run: bash tests/test-validate.sh
+      - name: Collect registered runner inventory
+        if: runner.environment == 'self-hosted'
+        run: |
+          status=0
+          bash scripts/runner-preflight.sh verify --full --docker --unshare || status=$?
+          printf 'Runner inventory exit status %s\n' "$status"
+
+  runner-contract:
+    name: Test runner scripts and isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SMOKE_IMAGE: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test setup plans and owned-resource cleanup
+        run: |
+          docker pull "$SMOKE_IMAGE"
+          bash tests/test-runner.sh "$SMOKE_IMAGE"
