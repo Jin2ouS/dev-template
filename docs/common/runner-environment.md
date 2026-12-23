@@ -4,8 +4,25 @@
 
 - N100과 HP는 작업별로 선택 가능한 등록된 Linux x64 자체 러너입니다. 실제 OS ID·버전과 아키텍처, 전용 등록 위치, 러너 계정, 네트워크·Docker 권한의 차이를 조사해 동일한 실행 계약을 확보합니다.
 - WSL 배포판 버전과 패키지 이름이 다를 수 있습니다. 배포판 고정·통일 또는 업그레이드는 필요성과 영향 검토 후 별도 승인합니다. 환경 전체 업그레이드, 불필요한 패키지 및 러너 재등록을 금지합니다.
-- 실제 프로젝트별 러너 선택 변수와 장비별 라벨은 [CI/CD 가이드](cicd.md)를 따릅니다. 공통 도구를 준비하되 앱 버전과 잠금 파일은 각 프로젝트의 승인된 기준을 사용합니다.
+- 공통 도구를 준비하되 앱 버전과 잠금 파일은 각 프로젝트의 승인된 기준을 사용합니다.
 - 여러 저장소 러너가 같은 물리 장비를 사용하더라도 임의의 CPU·메모리 상한이나 프로젝트 간 대기 정책을 추가하지 않습니다. 재현된 충돌과 자원 고갈은 작업 디렉터리·네트워크·프로세스 단위로 원인을 분석합니다.
+
+신규 자체 러너의 Runner Name은 `<project>-runner-<device>`, Runner Label은
+`<project>-ci-<device>`입니다. Repository Variable `CI_RUNNER`에 지정할 수 있는
+값은 정확히 `hosted`, `n100`, `hp`입니다.
+
+| Repository Variable `CI_RUNNER` | Runner Name | Runner Label |
+| --- | --- | --- |
+| `hosted` | GitHub 관리 러너 사용 | GitHub 호스팅 러너 이미지 선택 |
+| `n100` | `<project>-runner-n100` | `<project>-ci-n100` |
+| `hp` | `<project>-runner-hp` | `<project>-ci-hp` |
+
+예를 들어 StockView용 N100을 처음 등록하면 이름은
+`stockview-runner-n100`, 라벨은 `stockview-ci-n100`입니다.
+해당 러너를 선택하는 Repository Variable은 `CI_RUNNER=n100`입니다.
+정상 동작하는 기존 등록 이름과 등록 디렉터리는 유지합니다. 표준 라벨을
+추가한 뒤 승인된 작업에서 배정을 확인하고 선택 변수를 전환합니다.
+dev-template의 현재 러너 선택 설정과 전환 조건은 [CI/CD 가이드](cicd.md)를 따릅니다.
 
 ## 2. 필수 도구 및 라이브러리 점검
 
