@@ -52,5 +52,15 @@ jobs:
             printf 'UNVERIFIED Docker smoke: this registered runner intentionally has no Docker socket\n'
             exit
           fi
+          export MNTFREE_SCOPE_JOURNAL="$RUNNER_TEMP/mntfree-scopes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
           docker image inspect "$SMOKE_IMAGE" >/dev/null 2>&1 || docker pull "$SMOKE_IMAGE"
           bash tests/test-runner.sh "$SMOKE_IMAGE"
+          bash tests/test-runner-regressions.sh "$SMOKE_IMAGE"
+      - name: Recover registered isolation scopes
+        if: always() && github.repository == 'Jin2ouS/dev-template'
+        run: |
+          export MNTFREE_SCOPE_JOURNAL="$RUNNER_TEMP/mntfree-scopes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+          if [[ -f "$MNTFREE_SCOPE_JOURNAL" ]]; then
+            bash tests/test-runner.sh --cleanup-fixtures
+            rm -- "$MNTFREE_SCOPE_JOURNAL"
+          fi

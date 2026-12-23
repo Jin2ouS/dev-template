@@ -7,6 +7,8 @@ Usage: runner-setup.sh --expect-os ID:VERSION --package NAME [--package NAME ...
 
 Use the package list approved for the detected OS and the project's locked tools.
 The default prints the plan. Apply as an administrator with existing permissions.
+--allow-maintainer NAME=VERSION permits reviewed package scripts or triggers for
+that exact version. Repeat to permit additional reviewed archives.
 USAGE
 }
 
@@ -18,16 +20,23 @@ installed() {
 expected=
 apply=false
 packages=()
+maintainers=()
 while (($#)); do
     case $1 in
-        --expect-os|--package)
+        --expect-os|--package|--allow-maintainer)
             [[ $# -ge 2 && $2 != --* ]] || fail "missing value for $1"
-            if [[ $1 == --expect-os ]]; then
-                expected=$2
-            else
-                [[ $2 =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail 'invalid Debian package name'
-                packages+=("$2")
-            fi
+            case $1 in
+                --expect-os) expected=$2 ;;
+                --package)
+                    [[ $2 =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail 'invalid Debian package name'
+                    packages+=("$2")
+                    ;;
+                --allow-maintainer)
+                    [[ $2 =~ ^[a-z0-9][a-z0-9+.-]+=[0-9][A-Za-z0-9.+:~-]*$ ]] ||
+                        fail 'maintainer allowance requires NAME=VERSION'
+                    maintainers+=("${2/=/ }")
+                    ;;
+            esac
             shift
             ;;
         --apply) apply=true ;;
@@ -89,18 +98,87 @@ if [[ -n $(awk '/^Conf / {print $2}' <<< "$plan" | while IFS= read -r name; do
 done) ]]; then
     fail 'APT would configure an already installed package'
 fi
-awk '/^Inst / {print "PLAN install " $2}' <<< "$plan"
+approved=$(awk '/^Inst / {sub(/^\(/, "", $3); print $2, $3}' <<< "$plan")
+[[ $approved ]] || fail 'APT returned an empty installation plan'
+awk '{print "PLAN install " $1 "=" $2}' <<< "$approved"
 if ! $apply; then
     exit 0
 fi
 [[ $EUID == 0 ]] || fail 'apply requires the existing administrator account or sudo'
-if ! DEBIAN_FRONTEND=noninteractive apt-get --assume-yes "${apt_options[@]}" \
-    install -- "${missing[@]}" >/dev/null 2>&1; then
+[[ ! ${APT_CONFIG:-} ]] || fail 'apply requires the standard system APT configuration'
+for tool in apt-config dpkg-deb tar; do
+    command -v "$tool" >/dev/null || fail "guarded installation requires $tool"
+done
+
+scratch=$(mktemp -d /tmp/mntfree-apt-XXXXXXXXXX)
+trap 'rm -rf -- "$scratch"' EXIT
+printf '%s\n' "$approved" > "$scratch/approved"
+printf '%s\n' "${maintainers[@]}" > "$scratch/maintainers"
+hook="$scratch/guard"
+cat > "$hook" <<'APT_GUARD'
+#!/usr/bin/env bash
+set -euo pipefail
+scratch=${0%/*}
+reject() { printf '%s\n' "$1" > "$scratch/rejected"; exit 1; }
+
+# APT gives this hook the actual dpkg queue after dependency resolution and
+# while holding the package manager lock. Protocol 3 supplies both versions.
+IFS= read -r header && [[ $header == 'VERSION 3' ]] || reject 'APT hook protocol unavailable'
+while IFS= read -r setting && [[ -n $setting ]]; do :; done
+declare -A planned=() unpacked=() maintainers=()
+while read -r package version; do planned[$package]=$version; done < "$scratch/approved"
+while read -r package version; do
+    [[ -n $package ]] || continue
+    maintainers[$package]=$version
+done < "$scratch/maintainers"
+[[ -z $(dpkg --audit) ]] || reject 'dpkg has pending repairs'
+while read -r package old old_arch old_type direction new new_arch new_type action; do
+    [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ && $old == - &&
+       $old_arch == - && ( $new_arch == amd64 || $new_arch == all ) &&
+       ${planned[$package]:-} == "$new" ]] || reject 'actual APT package or version differs from the approved new installs'
+    case $action in
+        '**CONFIGURE**') ;;
+        /*.deb)
+            [[ ! ${unpacked[$package]+seen} ]] || reject 'APT planned a duplicate unpack'
+            control=$(dpkg-deb --ctrl-tarfile "$action" | tar -tf -) ||
+                reject 'cannot verify package control archive'
+            if [[ $control =~ (^|[[:space:]])(\./)?(preinst|postinst|prerm|postrm|config|triggers)($|[[:space:]]) &&
+                  ${maintainers[$package]:-} != "$new" ]]; then
+                reject "package $package=$new declares a maintainer script or trigger; review its control archive"
+            fi
+            files=$(dpkg-deb --fsys-tarfile "$action" | tar -tf -) ||
+                reject 'cannot verify package file archive'
+            if [[ $files =~ (^|[[:space:]])(\./)?(etc/(init\.d|systemd|cron[^/]*|udev)|((usr/)?lib)/(systemd|udev|tmpfiles\.d|sysusers\.d))/ ]]; then
+                reject "package $package contains service or system activation files"
+            fi
+            unpacked[$package]=1
+            ;;
+        *) reject 'actual APT queue contains an unsupported package operation' ;;
+    esac
+done
+[[ ${#unpacked[@]} == "${#planned[@]}" ]] || reject 'actual APT queue omitted an approved install'
+touch "$scratch/validated"
+APT_GUARD
+chmod 700 -- "$hook"
+printf 'DPkg::Pre-Install-Pkgs { "%s"; };\nDPkg::Tools::Options::%s::Version "3";\n' \
+    "$hook" "$hook" > "$scratch/apt.conf"
+effective=$(APT_CONFIG="$scratch/apt.conf" apt-config dump) || fail 'cannot validate the APT hook configuration'
+first_hook=$(awk 'tolower($1) == "dpkg::pre-install-pkgs::" {print $2; exit}' <<< "$effective")
+[[ $first_hook == "\"$hook\";" ]] || fail 'APT did not load the transaction guard ahead of other hooks'
+
+# Inherited Ubuntu needrestart hooks may report affected services but must not restart them.
+if ! APT_CONFIG="$scratch/apt.conf" DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l \
+    apt-get --assume-yes "${apt_options[@]}" install -- "${missing[@]}" >/dev/null 2>&1; then
+    if [[ -s $scratch/rejected ]]; then
+        read -r reason < "$scratch/rejected"
+        fail "$reason"
+    fi
     for package in "${missing[@]}"; do
         installed "$package" || printf 'MISSING %s\n' "$package" >&2
     done
     fail 'installation incomplete; review local APT diagnostics and rerun the plan'
 fi
+[[ -f $scratch/validated ]] || fail 'APT did not confirm the guarded installation; rerun the plan'
 for package in "${missing[@]}"; do
     installed "$package" || fail "installation did not provide $package"
 done

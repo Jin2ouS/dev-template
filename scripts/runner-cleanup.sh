@@ -6,6 +6,7 @@ usage() {
 Usage:
   runner-cleanup.sh init [--docker]
   runner-cleanup.sh cleanup SCOPE [--apply]
+  runner-cleanup.sh check
 
 Set GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT and GITHUB_JOB.
 init prints an owned Linux /tmp directory. Its basename is the Compose
@@ -20,6 +21,11 @@ fail() { printf 'ERROR %s\n' "$*" >&2; exit 1; }
 [[ $# -gt 0 ]] || { usage >&2; exit 2; }
 [[ $1 != --help ]] || { usage; exit; }
 [[ $(uname -s) == Linux ]] || fail 'a Linux temporary filesystem is required'
+for tool in stat realpath flock rm; do
+    command -v "$tool" >/dev/null || fail "scope cleanup requires $tool"
+done
+[[ -r /proc/self/mountinfo && -r /proc/sys/kernel/random/uuid ]] ||
+    fail 'scope cleanup requires Linux procfs'
 
 repo=${GITHUB_REPOSITORY:-}
 run=${GITHUB_RUN_ID:-}
@@ -41,6 +47,10 @@ docker_identity() {
 }
 
 case $1 in
+    check)
+        [[ $# == 1 ]] || fail 'usage: check'
+        exit
+        ;;
     init)
         [[ $# == 1 || ( $# == 2 && $2 == --docker ) ]] || fail 'usage: init [--docker]'
         daemon=none
@@ -56,6 +66,8 @@ case $1 in
         scope="/tmp/${prefix}$uuid"
         mkdir -m 700 -- "$scope" || fail 'cannot allocate scope'
         if ! printf '%s\n' "$repo" "$run" "$attempt" "$job" "$daemon" > "$scope/.runner-owner"; then
+            rm -f -- "$scope/.runner-owner"
+            rmdir -- "$scope"
             fail "cannot write ownership record in $scope"
         fi
         printf '%s\n' "$scope"

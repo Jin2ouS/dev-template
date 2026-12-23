@@ -85,10 +85,15 @@ bash scripts/runner-setup.sh --expect-os ubuntu:24.04 \
   --package libnspr4 --package libnss3 --package libasound2t64
 ```
 
-필요한 후보가 모두 확인되면 관리자가 같은 명령에 `--apply`를 추가합니다.
-이미 설치된 패키지는 유지하고 APT 시뮬레이션에서 변경 또는 제거되는 기존
-패키지가 있으면 중단합니다. 재시도 시 설치 상태를 다시 확인합니다. Docker
-설치, OS 업그레이드 및 러너 재등록은 이 절차의 범위 밖입니다.
+필요한 후보를 확인한 관리자가 같은 명령에 `--apply`를 추가하면 APT가
+실제 패키지 작업 목록을 잠금 상태에서 검사합니다. 계획에 없던 패키지,
+다른 버전, 기존 패키지 변경 및 삭제가 발견되면 dpkg 실행 전에 중단합니다.
+패키지의 서비스 활성화 파일은 거부합니다. 새 패키지의 maintainer script나
+trigger가 필요한 경우 해당 버전의 패키지 제어 파일을 검토하고 서비스에
+영향이 없는 경우에만 `--allow-maintainer NAME=VERSION`을 지정합니다.
+기존 시스템의 APT 정책과 dpkg 트리거는 적용되며 Ubuntu needrestart는
+목록만 표시합니다. 재시도 시 설치 상태를 다시 확인합니다. Docker 설치,
+OS 업그레이드 및 러너 재등록은 별도 절차입니다.
 
 ### 실행별 Compose 자원
 
@@ -112,6 +117,10 @@ bash scripts/runner-cleanup.sh cleanup "$scope" --apply
 ```
 
 Docker를 쓰지 않는 작업은 `init`을 호출해 파일 디렉터리만 등록합니다.
+템플릿 CI 스모크는 `MNTFREE_SCOPE_JOURNAL`로 임시 디렉터리를 기록하고,
+정상 종료나 테스트 실패 후에도 `always()` 단계에서 기록을 다시 확인합니다.
+잡이 강제 종료돼 정리 단계까지 실행되지 않으면 같은 Linux 계정과 실행
+식별자로 기록에 있는 scope만 정리합니다.
 정리는 기본적으로 계획을 표시합니다. 적용 시 같은 UID·실행·시도·job·
 데몬을 확인하고 두 라벨이 일치하는 자원만 삭제합니다. 다른 컨테이너가
 사용 중인 네트워크나 볼륨은 그대로 두고 실패를 반환합니다. 일부 삭제에

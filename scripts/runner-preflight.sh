@@ -297,6 +297,7 @@ fi
 compose_smoke() (
     local cleanup scope project endpoint address url try result
     cleanup="$(dirname -- "${BASH_SOURCE[0]}")/runner-cleanup.sh"
+    bash "$cleanup" check || return 1
     endpoint=${DOCKER_HOST:-}
     if [[ ${DOCKER_CONTEXT:-} || ! $endpoint ]]; then
         endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null) || return 1
@@ -308,6 +309,9 @@ compose_smoke() (
     trap 'result=$?; bash "$cleanup" cleanup "$scope" --apply || exit 1; exit "$result"' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
+    if [[ ${MNTFREE_SCOPE_JOURNAL:-} ]]; then
+        printf '%s\n' "$scope" >> "$MNTFREE_SCOPE_JOURNAL" || return 1
+    fi
     project=${scope##*/}
     local -a compose=(docker compose --env-file /dev/null --project-directory "$scope"
         --project-name "$project" --file "$scope/compose.yaml")
@@ -344,6 +348,10 @@ COMPOSE
 )
 
 if [[ $smoke_image ]]; then
-    compose_smoke || report ERROR 'Compose smoke'
+    if ((failed)); then
+        report UNVERIFIED 'Compose smoke skipped because preflight failed'
+    else
+        compose_smoke || report ERROR 'Compose smoke'
+    fi
 fi
 exit "$failed"
