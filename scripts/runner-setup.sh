@@ -164,41 +164,6 @@ def members(archive, option):
 
 def check_archives(root, archives):
     root = root.resolve(strict=True)
-    admin = root / "var/lib/dpkg"
-    owned = set()
-    for file_list in (admin / "info").glob("*.list"):
-        owned.update(file_list.read_text(errors="surrogateescape").splitlines())
-    reserved = set()
-    diversions = admin / "diversions"
-    if diversions.exists():
-        entries = diversions.read_text(errors="surrogateescape").splitlines()
-        if len(entries) % 3:
-            raise ValueError("cannot read dpkg diversions")
-        reserved.update(value for index, value in enumerate(entries) if index % 3 != 2)
-    overrides = admin / "statoverride"
-    if overrides.exists():
-        for line in overrides.read_text(errors="surrogateescape").splitlines():
-            entry = line.split(maxsplit=3)
-            if len(entry) != 4:
-                raise ValueError("cannot read dpkg stat overrides")
-            reserved.add(entry[3])
-
-    # dpkg lists on merged-/usr systems can use an older spelling of a path.
-    # Index the resolved parent too, without following the final file itself.
-    parents = {}
-    for inventory in (owned, reserved):
-        aliases = set()
-        for entry in inventory:
-            path = PurePosixPath(entry)
-            if not path.is_absolute() or ".." in path.parts or path == PurePosixPath("/"):
-                continue
-            parent = path.parent.relative_to("/")
-            if parent not in parents:
-                parents[parent] = (root / parent).resolve()
-            if parents[parent].is_relative_to(root):
-                aliases.add(f"/{(parents[parent] / path.name).relative_to(root)}")
-        inventory.update(aliases)
-
     paths = {}
     suffixes = (".dpkg-new", ".dpkg-tmp", ".dpkg-old", ".dpkg-dist", ".dpkg-bak")
     for archive in archives:
@@ -225,6 +190,45 @@ def check_archives(root, archives):
             if path in paths and not (member.isdir() and paths[path]):
                 raise ValueError(f"package payloads overlap: {path}")
             paths[path] = member.isdir()
+
+    if not paths:
+        return
+    admin = root / "var/lib/dpkg"
+    names = {path.name for path, directory in paths.items() if not directory}
+    owned = set()
+    if names:
+        for file_list in (admin / "info").glob("*.list"):
+            entries = file_list.read_text(errors="surrogateescape").splitlines()
+            owned.update(entry for entry in entries if entry.rsplit("/", 1)[-1] in names)
+    reserved = set()
+    diversions = admin / "diversions"
+    if diversions.exists():
+        entries = diversions.read_text(errors="surrogateescape").splitlines()
+        if len(entries) % 3:
+            raise ValueError("cannot read dpkg diversions")
+        reserved.update(value for index, value in enumerate(entries) if index % 3 != 2)
+    overrides = admin / "statoverride"
+    if overrides.exists():
+        for line in overrides.read_text(errors="surrogateescape").splitlines():
+            entry = line.split(maxsplit=3)
+            if len(entry) != 4:
+                raise ValueError("cannot read dpkg stat overrides")
+            reserved.add(entry[3])
+
+    # Account for older path spellings on merged-/usr installations.
+    parents = {}
+    for inventory in (owned, reserved):
+        aliases = set()
+        for entry in inventory:
+            path = PurePosixPath(entry)
+            if not path.is_absolute() or ".." in path.parts or path == PurePosixPath("/"):
+                continue
+            parent = path.parent.relative_to("/")
+            if parent not in parents:
+                parents[parent] = (root / parent).resolve()
+            if parents[parent].is_relative_to(root):
+                aliases.add(f"/{(parents[parent] / path.name).relative_to(root)}")
+        inventory.update(aliases)
 
     for path, directory in paths.items():
         for parent in (*reversed(path.parents), path):
