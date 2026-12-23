@@ -1,5 +1,14 @@
 # MnTfree Dev-Template 변경 이력
 
+## 다음 변경
+
+- 공통 러너 스크립트 `scripts/runner-preflight.sh`, `scripts/runner-setup.sh`,
+  `scripts/runner-cleanup.sh`를 추가합니다. 프로젝트별 고정 버전과 기존
+  인증 경로를 유지하며 필요한 스크립트와 러너 가이드를 함께 적용합니다.
+- `docs/common/runner-environment.md`에 호출 계약과 실행별 Compose 자원
+  소유 기준을 추가합니다. 템플릿의 CI와 스모크 테스트는 개별 서비스
+  워크플로에 맞춰 별도로 적용합니다.
+
 ## v2.0 (2026-12-23)
 
 ### 주요 변경사항

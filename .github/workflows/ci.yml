@@ -34,3 +34,33 @@ jobs:
         run: bash scripts/validate.sh
       - name: Test validation behavior
         run: bash tests/test-validate.sh
+      - name: Collect registered runner inventory
+        if: runner.environment == 'self-hosted'
+        run: |
+          status=0
+          bash scripts/runner-preflight.sh verify --full --docker --unshare || status=$?
+          printf 'Runner inventory exit status %s\n' "$status"
+
+      - name: Test runner scripts and isolation
+        if: github.repository == 'Jin2ouS/dev-template'
+        env:
+          SMOKE_IMAGE: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+        run: |
+          if [[ "$RUNNER_NAME" == Jin-N100-dev-template ]]; then
+            for script in scripts/runner-{preflight,setup,cleanup}.sh; do bash -n "$script"; done
+            bash scripts/runner-preflight.sh verify
+            printf 'UNVERIFIED Docker smoke: this registered runner intentionally has no Docker socket\n'
+            exit
+          fi
+          export MNTFREE_SCOPE_JOURNAL="$RUNNER_TEMP/mntfree-scopes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+          docker image inspect "$SMOKE_IMAGE" >/dev/null 2>&1 || docker pull "$SMOKE_IMAGE"
+          bash tests/test-runner.sh "$SMOKE_IMAGE"
+          bash tests/test-runner-regressions.sh "$SMOKE_IMAGE"
+      - name: Recover registered isolation scopes
+        if: always() && github.repository == 'Jin2ouS/dev-template'
+        run: |
+          export MNTFREE_SCOPE_JOURNAL="$RUNNER_TEMP/mntfree-scopes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+          if [[ -f "$MNTFREE_SCOPE_JOURNAL" ]]; then
+            bash tests/test-runner.sh --cleanup-fixtures
+            rm -- "$MNTFREE_SCOPE_JOURNAL"
+          fi
