@@ -71,12 +71,14 @@ awk '/^cat > "\$hook" <<.APT_GUARD./ {copy=1; next} /^APT_GUARD$/ {copy=0} copy'
 mkdir -p "$scratch/package/DEBIAN"
 printf 'Package: mntfree-test\nVersion: 1.0\nArchitecture: all\nMaintainer: Fixture <fixture@example.invalid>\nDescription: fixture\n' \
     > "$scratch/package/DEBIAN/control"
-dpkg-deb --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 printf 'mntfree-test 1.0\n' > "$scratch/approved"
 : > "$scratch/maintainers"
 good_action="mntfree-test - - none < 1.0 all none $scratch/fixture.deb"
 bad_dependency="unexpected-dependency 1.0 amd64 none < 2.0 amd64 none $scratch/fixture.deb"
-guard() { printf 'VERSION 3\n\n%s\n' "$@" | bash "$scratch/guard"; }
+guard() {
+    { printf 'VERSION 3\n\n'; printf '%s\n' "$@"; } | bash "$scratch/guard"
+}
 if guard "$good_action" "$bad_dependency"; then exit 1; fi
 [[ ! -e $scratch/validated ]]
 grep -Fx 'actual APT package or version differs from the approved new installs' "$scratch/rejected"
@@ -87,7 +89,7 @@ printf 'OK APT guard rejected the changed dependency queue and accepted the exac
 rm -- "$scratch/validated"
 printf '#!/bin/sh\nexit 0\n' > "$scratch/package/DEBIAN/postinst"
 chmod +x "$scratch/package/DEBIAN/postinst"
-dpkg-deb --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 if guard "$good_action"; then exit 1; fi
 [[ ! -e $scratch/validated ]]
 grep -F 'mntfree-test=1.0 declares a maintainer script or trigger' "$scratch/rejected"
