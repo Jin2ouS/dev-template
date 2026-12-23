@@ -5,6 +5,9 @@
 - 개인 및 소규모 서비스의 개발 생산성, 유지보수성 및 운영 비용을 우선합니다.
 - 기존에 검증된 기술과 개발 자산을 재사용하고 필요한 구성만 적용합니다.
 - 주요 기술 변경 시 호환성, 전환 비용 및 운영 영향을 검토합니다.
+- 기술 전환은 별도 승인된 작업으로 수행하고 기존 UI, 기능, 데이터,
+  API 계약과 운영 상태의 변경 전후 동등성을 확인합니다. 공통 지침
+  업데이트 자체로 프레임워크나 DB를 일괄 전환하지 않습니다.
 
 ## 2. 기본 권장 기술 스택
 
@@ -20,6 +23,7 @@
 | Social Login | Keycloak + Google (OIDC) | 선택적 계정 연동 |
 | Infrastructure | GCP Compute Engine | 기존 단일 VM 우선 |
 | Container | Docker Compose | 컨테이너 운영 |
+| Image Registry | Private GHCR | 검증된 컨테이너 이미지 보관·배포 |
 | Reverse Proxy | Nginx | HTTPS 및 라우팅 |
 | CI/CD | GitHub Actions | 빌드, 테스트, 배포 |
 | Runner | GitHub-hosted / Self-hosted | 비용 및 실행 환경 고려 |
@@ -42,6 +46,8 @@ MCP 및 AI Agent 서비스는 Python 기반 구성을 우선 검토합니다.
 - Worker는 작업 특성과 장애 격리 필요성에 따라 분리합니다.
 - Worker 재시작 시 중복 처리를 방지하고 마지막 실행 시각,
   처리 상태 및 오류 정보를 관리합니다.
+- 정지·재기동·안전 모드 전후 사용자 설정, 활성 상태, 처리 체크포인트와
+  평가 상태가 보존되고 재개 시 중복 부작용이 발생하지 않도록 합니다.
 
 ### 데이터베이스
 
