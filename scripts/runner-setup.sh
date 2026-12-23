@@ -38,6 +38,9 @@ while (($#)); do
 done
 [[ -n $expected && ${#packages[@]} -gt 0 ]] || { usage >&2; exit 2; }
 [[ $(uname -sm) == 'Linux x86_64' && -r /etc/os-release ]] || fail 'expected Linux x64'
+for tool in dpkg dpkg-query apt-cache apt-get awk; do
+    command -v "$tool" >/dev/null || fail "package planning requires $tool"
+done
 # shellcheck disable=SC1091
 . /etc/os-release
 case ${ID:-} in
@@ -58,7 +61,8 @@ for package in "${packages[@]}"; do
         printf 'OK installed %s\n' "$package"
         continue
     fi
-    candidate=$(apt-cache policy "$package" | awk '$1 == "Candidate:" {print $2}')
+    candidate=$(apt-cache policy "$package" 2>/dev/null | awk '$1 == "Candidate:" {print $2}') ||
+        fail "APT metadata unavailable for $package"
     if [[ -z $candidate || $candidate == '(none)' ]]; then
         printf 'MISSING no APT candidate %s\n' "$package" >&2
         unavailable=true

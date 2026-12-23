@@ -185,7 +185,7 @@ probe_read() {
     fi
     # Examine only diagnostics. Never emit responses, auth config, or raw stderr.
     case ${diagnostic,,} in
-        *'permission denied'*|*'unauthorized'*|*'forbidden'*|*'authentication'*|*'http 401'*|*'http 403'*|*'denied:'*|*'login'*)
+        *'permission denied'*|*'unauthorized'*|*'forbidden'*|*'authentication'*|*'http 401'*|*'http 403'*|*'denied:'*|*'login'*|*'gh_token'*|*'host key verification failed'*)
             report PERMISSION "$name" ;;
         *'timed out'*|*'could not resolve'*|*'no such host'*|*'connection refused'*|*'no route to host'*|*'network is unreachable'*)
             report NETWORK "$name" ;;
@@ -194,7 +194,9 @@ probe_read() {
     return 1
 }
 
-if $with_docker; then
+if $with_docker && ! type -P docker >/dev/null; then
+    report MISSING 'Docker executable'
+elif $with_docker; then
     if context=$(docker context show 2>/dev/null); then
         report OK "Docker context $context"
     else
