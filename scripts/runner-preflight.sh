@@ -113,7 +113,7 @@ $with_unshare && tools+=(unshare ip)
 [[ $(uname -sm) == 'Linux x86_64' && -r /etc/os-release ]] || die 'expected Linux x64'
 # shellcheck disable=SC1091
 . /etc/os-release
-report INFO "profile=$profile os=${ID:-unknown}:${VERSION_ID:-unknown} arch=$(uname -m) uid=$EUID"
+report INFO "profile=$profile os=${ID:-unknown}:${VERSION_ID:-unknown} arch=$(uname -m) user=$(id -un) uid=$EUID"
 report INFO "utc=$(date -u +%FT%TZ) timezone=$(date +%z)"
 if command -v dpkg >/dev/null; then
     architecture=$(dpkg --print-architecture)
