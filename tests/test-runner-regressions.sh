@@ -91,6 +91,7 @@ printf 'Package: mntfree-test\nVersion: 1.0\nArchitecture: all\nMaintainer: Fixt
     > "$scratch/package/DEBIAN/control"
 dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 printf 'mntfree-test 1.0\n' > "$scratch/approved"
+: > "$scratch/reused"
 good_action="mntfree-test - - none < 1.0 all none $scratch/fixture.deb"
 bad_dependency="unexpected-dependency 1.0 amd64 none < 2.0 amd64 none $scratch/fixture.deb"
 guard() {
@@ -104,6 +105,28 @@ guard "$good_action" 'mntfree-test - - none < 1.0 all none **CONFIGURE**'
 printf 'OK APT guard rejected the changed dependency queue and accepted the exact new install\n'
 
 rm -- "$scratch/validated"
+mkdir -p "$scratch/retry-dpkg/info"
+cat > "$scratch/retry-dpkg/status" <<'DPKG_STATUS'
+Package: mntfree-reused
+Status: install ok installed
+Architecture: all
+Version: 1.0
+Maintainer: Fixture <fixture@example.invalid>
+Description: fixture already installed on an earlier attempt
+DPKG_STATUS
+touch "$scratch/retry-dpkg/info/mntfree-reused.list" "$scratch/retry-dpkg/info/mntfree-reused.md5sums"
+printf 'mntfree-reused 1.0\n' > "$scratch/reused"
+DPKG_ADMINDIR="$scratch/retry-dpkg" guard "$good_action"
+[[ -f $scratch/validated ]]
+rm -- "$scratch/validated"
+# Represent a different transaction finishing after the first version lookup.
+sed -i 's/^Version: 1.0$/Version: 1.1/' "$scratch/retry-dpkg/status"
+if DPKG_ADMINDIR="$scratch/retry-dpkg" guard "$good_action"; then exit 1; fi
+[[ ! -e $scratch/validated ]]
+grep -Fx 'reviewed package changed before installation: mntfree-reused=1.0' "$scratch/rejected"
+: > "$scratch/reused"
+printf 'OK APT guard rejected retry version drift with the pending queue unchanged\n'
+
 printf '#!/bin/sh\nexit 0\n' > "$scratch/package/DEBIAN/postinst"
 chmod +x "$scratch/package/DEBIAN/postinst"
 dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
@@ -119,26 +142,44 @@ grep -Fx 'archive guard: package declares Replaces' "$scratch/rejected"
 printf 'OK APT guard rejected a package that could implicitly replace an existing package\n'
 
 sed -i '/^Replaces:/d' "$scratch/package/DEBIAN/control"
-mkdir -p "$scratch/package/usr/share/mntfree-fixture" "$scratch/root/usr/share/mntfree-fixture"
-printf 'new payload\n' > "$scratch/package/usr/share/mntfree-fixture/item"
+package_doc="$scratch/package/usr/share/doc/mntfree-fixture"
+installed_doc="$scratch/root/usr/share/doc/mntfree-fixture"
+mkdir -p "$package_doc" "$installed_doc"
+printf 'new payload\n' > "$package_doc/item"
 dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
 archive_guard=(python3 "$scratch/check-archives.py" "$scratch/root" "$scratch/fixture.deb")
 "${archive_guard[@]}"
-printf 'existing local payload\n' > "$scratch/root/usr/share/mntfree-fixture/item"
+printf 'existing local payload\n' > "$installed_doc/item"
 if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
 grep -F 'would overwrite or traverse an existing path' "$scratch/archive-log"
-[[ $(cat "$scratch/root/usr/share/mntfree-fixture/item") == 'existing local payload' ]]
-rm -- "$scratch/root/usr/share/mntfree-fixture/item"
+[[ $(cat "$installed_doc/item") == 'existing local payload' ]]
+rm -- "$installed_doc/item"
 mkdir -p "$scratch/root/var/lib/dpkg"
 : > "$scratch/root/var/lib/dpkg/status"
-chmod 700 "$scratch/root/usr/share/mntfree-fixture"
+chmod 700 "$installed_doc"
 dpkg --root="$scratch/root" --log="$scratch/dpkg.log" --force-not-root --install "$scratch/fixture.deb" >/dev/null
-[[ $(cat "$scratch/root/usr/share/mntfree-fixture/item") == 'new payload' ]]
-[[ $(stat -c %a "$scratch/root/usr/share/mntfree-fixture") == 700 ]]
+[[ $(cat "$installed_doc/item") == 'new payload' ]]
+[[ $(stat -c %a "$installed_doc") == 700 ]]
 before=$(sha256sum "$scratch/root/var/lib/dpkg/status")
 printf 'OK guarded fixture installed through dpkg in an isolated root\n'
-rm -- "$scratch/root/usr/share/mntfree-fixture/item"
+rm -- "$installed_doc/item"
 if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
 grep -F 'touches an owned or reserved dpkg path' "$scratch/archive-log"
 [[ $(sha256sum "$scratch/root/var/lib/dpkg/status") == "$before" ]]
 printf 'OK archive guard preserved an existing local file and rejected an absent dpkg-owned file\n'
+
+rm -- "$package_doc/item"
+mkdir "$package_doc/item"
+printf 'new child\n' > "$package_doc/item/child"
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
+grep -Fx 'package touches an owned or reserved dpkg path: usr/share/doc/mntfree-fixture/item' "$scratch/archive-log"
+[[ ! -e $installed_doc/item && $(sha256sum "$scratch/root/var/lib/dpkg/status") == "$before" ]]
+printf 'OK archive guard rejected replacing an absent owned path with a directory\n'
+
+mkdir -p "$scratch/package/usr/share/dbus-1/system-services"
+: > "$scratch/package/usr/share/dbus-1/system-services/org.example.MnTfree.service"
+dpkg-deb --root-owner-group --build "$scratch/package" "$scratch/fixture.deb" >/dev/null
+if "${archive_guard[@]}" > "$scratch/archive-log" 2>&1; then exit 1; fi
+grep -F 'package path outside the allowed tool and documentation directories: usr/share/dbus-1' "$scratch/archive-log"
+printf 'OK archive guard rejected a D-Bus system-service registration\n'

@@ -65,6 +65,7 @@ esac
 export LC_ALL=C
 
 declare -A reviewed_pending=() reviewed_names=()
+reused=()
 for item in "${reviewed[@]}"; do
     package=${item%%=*}
     version=${item#*=}
@@ -73,6 +74,7 @@ for item in "${reviewed[@]}"; do
     current=$(dpkg-query -W -f='${db:Status-Status} ${Version}' -- "$package" 2>/dev/null || true)
     if [[ $current == 'installed '* ]]; then
         [[ $current == "installed $version" ]] || fail "installed version differs from reviewed $item"
+        reused+=("$package $version")
     else
         reviewed_pending[$package]=$version
     fi
@@ -142,6 +144,7 @@ done
 scratch=$(mktemp -d /tmp/mntfree-apt-XXXXXXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT
 printf '%s\n' "$approved" > "$scratch/approved"
+printf '%s\n' "${reused[@]}" > "$scratch/reused"
 cat > "$scratch/check-archives.py" <<'APT_ARCHIVES'
 import os
 import stat
@@ -165,6 +168,7 @@ def members(archive, option):
 def check_archives(root, archives):
     root = root.resolve(strict=True)
     paths = {}
+    allowed = tuple(map(PurePosixPath, ("/usr/bin", "/usr/include", "/usr/share/doc", "/usr/share/man")))
     suffixes = (".dpkg-new", ".dpkg-tmp", ".dpkg-old", ".dpkg-dist", ".dpkg-bak")
     for archive in archives:
         for field in ("Replaces", "Breaks", "Conflicts"):
@@ -180,11 +184,13 @@ def check_archives(root, archives):
                 continue
             if path.is_absolute() or ".." in path.parts or any(part.endswith(suffixes) for part in path.parts):
                 raise ValueError("package contains an unsafe path")
-            if path.parts[:1] != ("usr",) or path.parts[:3] in {
-                ("usr", "lib", "systemd"), ("usr", "lib", "udev"),
-                ("usr", "lib", "tmpfiles.d"), ("usr", "lib", "sysusers.d"),
-            }:
-                raise ValueError(f"package path outside the additive /usr scope: {path}")
+            absolute = PurePosixPath("/") / path
+            if not any(
+                (absolute != prefix and absolute.is_relative_to(prefix))
+                or (member.isdir() and prefix.is_relative_to(absolute))
+                for prefix in allowed
+            ):
+                raise ValueError(f"package path outside the allowed tool and documentation directories: {path}")
             if not (member.isdir() or member.isfile()):
                 raise ValueError(f"package contains a link or special file: {path}")
             if path in paths and not (member.isdir() and paths[path]):
@@ -194,7 +200,7 @@ def check_archives(root, archives):
     if not paths:
         return
     admin = root / "var/lib/dpkg"
-    names = {path.name for path, directory in paths.items() if not directory}
+    names = {entry.name for path in paths for entry in (*path.parents, path)}
     owned = set()
     if names:
         for file_list in (admin / "info").glob("*.list"):
@@ -243,6 +249,8 @@ def check_archives(root, archives):
             try:
                 mode = target.lstat().st_mode
             except FileNotFoundError:
+                if f"/{parent}" in owned:
+                    raise ValueError(f"package touches an owned or reserved dpkg path: {parent}")
                 continue
             if not ((is_parent or directory) and stat.S_ISDIR(mode)):
                 raise ValueError(f"package would overwrite or traverse an existing path: {parent}")
@@ -265,8 +273,8 @@ set -euo pipefail
 scratch=${0%/*}
 reject() { printf '%s\n' "$1" > "$scratch/rejected"; exit 1; }
 
-# APT gives this hook the actual dpkg queue after dependency resolution and
-# while holding the package manager lock. Protocol 3 supplies both versions.
+# Under APT's package manager lock, check both the pending queue and the
+# reviewed versions that an earlier attempt already installed.
 IFS= read -r header && [[ $header == 'VERSION 3' ]] || reject 'APT hook protocol unavailable'
 while IFS= read -r setting && [[ -n $setting ]]; do :; done
 declare -A planned=() unpacked=()
@@ -274,6 +282,13 @@ archives=()
 while read -r package version; do planned[$package]=$version; done < "$scratch/approved"
 audit=$(dpkg --audit) || reject 'cannot audit dpkg state'
 [[ ! $audit ]] || reject 'dpkg has pending repairs'
+while read -r package version; do
+    [[ $package ]] || continue
+    current=$(dpkg-query -W -f='${db:Status-Status} ${Version}' -- "$package" 2>/dev/null) ||
+        reject "reviewed package no longer installed: $package=$version"
+    [[ $current == "installed $version" ]] ||
+        reject "reviewed package changed before installation: $package=$version"
+done < "$scratch/reused"
 while read -r package old old_arch old_type direction new new_arch new_type action; do
     [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ && $old == - &&
        $old_arch == - && ( $new_arch == amd64 || $new_arch == all ) &&
