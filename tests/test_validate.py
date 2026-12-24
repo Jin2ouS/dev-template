@@ -44,6 +44,18 @@ def main():
         subprocess.run(["git", "-c", "core.autocrlf=false", "add", "."], cwd=project, check=True)
         verify(project)
 
+        for name in ("docs/common/automatic-cd.md", "prompts/automatic-cd.md"):
+            document = project / name
+            content = document.read_bytes()
+            missing = f"필수 파일이 없거나 비어 있습니다: {name}"
+            document.unlink()
+            verify(project, missing)
+            document.write_bytes(b"")
+            verify(project, missing)
+            document.write_bytes(content + b"\n[fixture](missing-cd-guide.md)\n")
+            verify(project, f"로컬 문서 링크 대상이 없습니다: {name} → missing-cd-guide.md")
+            document.write_bytes(content)
+
         readme = project / "README.md"
         original = readme.read_bytes()
         readme.write_bytes(original + b"\n[fixture](missing-validation-target.md)\n")

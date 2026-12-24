@@ -1,4 +1,4 @@
-# MnTfree AI Development Template v2.0
+# MnTfree AI Development Template v2.1
 
 MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
 AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
@@ -122,6 +122,18 @@ bash tests/test-validate.sh
 - [CI/CD 가이드](docs/common/cicd.md)
 - [운영 가이드](docs/common/operations.md)
 - [러너 환경 가이드](docs/common/runner-environment.md)
+
+### 5.3 서비스 프로젝트 적용 순서
+
+Codex Cloud 개발 → PR → 공식 CI → main 병합 → 검증 이미지 GHCR 게시 →
+GitHub Hosted CD → 운영 VM 배포 → 운영 상태 확인
+
+1. 저장소별 [Cloud 환경](docs/common/runner-environment.md)을 Install Script와 Start Skill로
+   구성하고 새 작업에서 재사용을 확인합니다. 로컬 자원과 VM 최초 설정에는 Codex PC를 활용합니다.
+2. 서비스 CI는 Hosted를 기본으로 하고 신뢰된 작업에 한해 승인된 자체 러너를 선택합니다.
+   이 템플릿 자체는 공개 저장소로서 Hosted CI만 사용합니다.
+3. [자동 CD 프롬프트](prompts/automatic-cd.md)와 [구축·운영 가이드](docs/common/automatic-cd.md)를
+   함께 적용합니다. 읽기 전용 점검과 승인 후 활성화하고 다음 기능 변경에서 실제 배포를 확인합니다.
 
 ## 6. 기존 프로젝트 적용 및 버전 관리
 

@@ -5,9 +5,10 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 COMMON = ("tech-stack", "security", "git-workflow",
-          "testing-guide", "cicd", "operations", "ui-ux-guide", "runner-environment")
+          "testing-guide", "cicd", "operations", "ui-ux-guide", "runner-environment",
+          "automatic-cd")
 PROJECT = ("project-rules", "requirements", "architecture", "database", "api")
-PROMPTS = ("new-project", "feature-request", "bug-fix")
+PROMPTS = ("new-project", "feature-request", "bug-fix", "automatic-cd")
 REQUIRED = (
     "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "DEV-TEMPLATE-CHANGELOG.md",
     ".env.example", ".gitignore", ".gitattributes", ".github/pull_request_template.md",
