@@ -11,6 +11,10 @@
 - 검증 이미지 재사용·Artifact 실패 복구, 인증별 최소 권한, 운영 사전 조사, SQLite 온라인 백업, Spot VM 복구와 금융 워커 안전 조건을 구체화합니다.
 - 작업 프롬프트와 PR 양식에 실제 배포·운영 기능 확인 및 미검증 항목을 구분합니다.
 
+기존 서비스의 승인 상태와 안전한 수동 경로를 보존하기 위해 공통 Repository Variables와
+호환 절차를 추가합니다. 후보·제품 승격과 운영 전환을 분리하고 Artifact 없이도 동일 실행 시도의
+공식 로그로 게시를 확인하도록 CLI 호환성과 API 페이지 누락 검증을 보완합니다.
+
 ### v2.0 이후 반영사항
 
 - dev-template 자체 CI를 GitHub Hosted Runner(`ubuntu-latest`)로 전환하고 기존 필수 체크 및 Docker 격리·정리 검증을 유지합니다. `tests/test-runner.sh`와 `tests/test-runner-regressions.sh`로 확인합니다.
