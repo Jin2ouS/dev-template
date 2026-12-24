@@ -80,3 +80,10 @@ MCP 및 AI Agent 서비스는 Python 기반 구성을 우선 검토합니다.
 - 의존성 잠금 파일을 활용하여 동일한 설치 환경을 재현합니다.
 - 실제 적용 기술, 버전 및 주요 설계 결정 근거는
   [프로젝트 아키텍처](../project/architecture.md)에 기록합니다.
+
+## 5. 개발 및 전달 환경
+
+일반 개발·검증은 저장소별 Codex Cloud를 우선 사용하고 로컬 자원·자체 러너·VM 관리는 Codex PC,
+필요시 GCP Cloud Shell을 활용합니다. 실제 프로젝트의 런타임과 잠금 파일을 기준으로 개발 도구 간
+동일한 명령을 유지합니다. 기존 애플리케이션 스택을 유지하면서 GitHub Actions CI, Private GHCR의
+검증 이미지와 [Hosted 자동 CD](automatic-cd.md)를 연결합니다.

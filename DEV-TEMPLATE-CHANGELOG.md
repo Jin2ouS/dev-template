@@ -1,6 +1,23 @@
 # MnTfree Dev-Template 변경 이력
 
-## 다음 변경
+## v2.1
+
+### 개발환경 및 자동 CD
+
+- 개발환경 반복 구성과 배포 단계별 확인 누락을 줄이기 위해 저장소별 Cloud 재사용, PC 관리 역할 및 기능 중심 검증 기준을 추가합니다.
+- [자동 CD 가이드](docs/common/automatic-cd.md)와 [작업 프롬프트](prompts/automatic-cd.md)를 추가하고 필수 경로와 링크 검증에 포함합니다.
+- CI와 운영 권한을 분리하기 위해 동일 러너 선택 원칙을 서비스 CI 선택과 Hosted CD 기본 정책으로 변경합니다. 공개 저장소·비신뢰 fork는 Hosted에서만 검증합니다.
+- 계정별 과금 차이를 반영해 고정 예산 예시와 일률적인 전환 순서 대신 실제 사용량과 승인 예산으로 판단합니다. 추가 비용 승인 조건은 유지합니다.
+- 검증 이미지 재사용·Artifact 실패 복구, 인증별 최소 권한, 운영 사전 조사, SQLite 온라인 백업, Spot VM 복구와 금융 워커 안전 조건을 구체화합니다.
+- 작업 프롬프트와 PR 양식에 실제 배포·운영 기능 확인 및 미검증 항목을 구분합니다.
+
+기존 서비스의 승인 상태와 안전한 수동 경로를 보존하기 위해 공통 Repository Variables와
+호환 절차를 추가합니다. 후보·제품 승격과 운영 전환을 분리하고 Artifact 없이도 동일 실행 시도의
+공식 로그로 게시를 확인하도록 CLI 호환성과 API 페이지 누락 검증을 보완합니다.
+
+### v2.0 이후 반영사항
+
+- dev-template 자체 CI를 GitHub Hosted Runner(`ubuntu-latest`)로 전환하고 기존 필수 체크 및 Docker 격리·정리 검증을 유지합니다. `tests/test-runner.sh`와 `tests/test-runner-regressions.sh`로 확인합니다.
 
 - 신규 자체 러너 이름을 `<project>-runner-<device>`, 장비별 라벨을
   `<project>-ci-<device>`로 정의합니다. Repository Variable은
