@@ -1,5 +1,18 @@
 # MnTfree Dev-Template 변경 이력
 
+## v2.2
+
+- 공통 표준과 검증 결과를 재사용하고 개발 도구를 전환하는 절차를 정리합니다. 지침의 중복 절 번호를 바로잡고 프롬프트와 PR 양식은 실행·결과 중심으로 줄입니다.
+- 공통 변수와 기존 배포 경로를 보존하고 WSL 도구 공유, 목적별 인증 경계, Squash 병합과 이미지별 증적 재사용, GHCR 저장소 필드 검증을 구체화합니다.
+- CD 단계별 장애 판단, VM 자원·재기동 복구, SQLite 접근·정상 백업 보존, 금융 기능과 검증의 경계를 담당 가이드에 모읍니다.
+
+### 수정 파일
+
+- 공통 지침·양식: `AGENTS.md`, `.github/pull_request_template.md`, `DEV-TEMPLATE-CHANGELOG.md`
+- `docs/common/`: `cicd.md`, `automatic-cd.md`, `runner-environment.md`, `security.md`, `operations.md`, `testing-guide.md`, `git-workflow.md`
+- `prompts/`: `new-project.md`, `feature-request.md`, `bug-fix.md`, `automatic-cd.md`
+- 템플릿 전용: `README.md` (적용 프로젝트의 README는 유지)
+
 ## v2.1
 
 ### 개발환경 및 자동 CD

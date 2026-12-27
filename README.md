@@ -1,10 +1,7 @@
-# MnTfree AI Development Template v2.1
+# MnTfree AI Development Template v2.2
 
-MnTfree 개인 및 소규모 서비스 개발을 위한 공통 개발 표준과
-AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
-
-신규 프로젝트의 초기 구성과 기존 프로젝트의 개발 표준화를 지원하며,
-개발 생산성, 일관성, 품질 및 유지보수성 향상을 목적으로 합니다.
+개인 및 소규모 서비스의 개발·검증·운영 기준을 공유하는 GitHub 템플릿입니다.
+신규 프로젝트는 4절에서 시작하고 기존 프로젝트는 6절에서 적용할 변경분을 확인합니다.
 
 ## 1. 주요 구성
 
@@ -50,10 +47,8 @@ AI 기반 개발 환경을 제공하는 GitHub Template Repository입니다.
 | Cursor | AGENTS.md | [공식 안내](https://cursor.com/docs/context/rules) |
 | Google Antigravity | AGENTS.md | [공식 안내](https://antigravity.google/docs/rules/) |
 
-프로젝트 루트에서 작업을 시작하고 공통 지침의 로딩 여부를 확인합니다.
-도구 및 버전에 따라 자동 로딩되지 않으면 AGENTS.md를 직접 읽도록 요청합니다.
-
-AI는 작업 범위에 따라 필요한 문서와 프롬프트를 선택적으로 참조합니다.
+도구별 지침은 공통 정책을 복제하지 않고 AGENTS.md를 참조합니다. 프로젝트 루트에서 로딩을 확인하고
+필요하면 직접 읽도록 요청합니다. [도구 전환 절차](docs/common/git-workflow.md)를 따릅니다.
 
 ## 4. 신규 프로젝트 생성
 
@@ -125,19 +120,10 @@ bash tests/test-validate.sh
 
 ### 5.3 서비스 프로젝트 적용 순서
 
-Codex Cloud 개발 → PR → 공식 CI → main 병합 → 검증 이미지 GHCR 게시 →
-GitHub Hosted CD → 운영 VM 배포 → 운영 상태 확인
-
-1. 저장소별 [Cloud 환경](docs/common/runner-environment.md)을 Install Script와 Start Skill로
-   구성하고 새 작업에서 재사용을 확인합니다. 로컬 자원과 VM 최초 설정에는 Codex PC를 활용합니다.
-2. 서비스 CI는 Hosted를 기본으로 하고 신뢰된 작업에 한해 승인된 자체 러너를 선택합니다.
-   이 템플릿 자체는 공개 저장소로서 Hosted CI만 사용합니다.
-3. [자동 CD 프롬프트](prompts/automatic-cd.md)와 [구축·운영 가이드](docs/common/automatic-cd.md)를
-   함께 적용합니다. 읽기 전용 점검과 승인 후 활성화하고 다음 기능 변경에서 실제 배포를 확인합니다.
-
-서비스에 적용할 때 [공통 변수 표](docs/common/cicd.md)에 따라 `CI_RUNNER`와
-`CD_ENABLED`(신규 기본값 `false`)를 구분합니다. 기존 변수와 수동 경로는 호환성을
-확인한 뒤 단계적으로 전환합니다. 후보 게시만으로 제품 게시나 운영 배포가 완료되지는 않습니다.
+1. 저장소별 [클라우드 환경](docs/common/runner-environment.md)을 구성하거나 기존 환경을 재사용합니다.
+2. [CI/CD 가이드](docs/common/cicd.md)에서 러너·공통 변수와 기존 배포 경로의 호환성을 확인합니다.
+3. 최초 구축은 [자동 CD 프롬프트](prompts/automatic-cd.md)와 [운영 절차](docs/common/automatic-cd.md)를 따릅니다.
+4. 기능 개선은 [기능 요청](prompts/feature-request.md)에 따라 PR부터 운영 결과 확인까지 진행합니다.
 
 ## 6. 기존 프로젝트 적용 및 버전 관리
 
@@ -168,21 +154,10 @@ GitHub Hosted CD → 운영 VM 배포 → 운영 상태 확인
 
 ### 6.3 기존 프로젝트 업데이트
 
-1. 현재 프로젝트에 적용된 공통 개발 표준 버전을 확인합니다.
-2. DEV-TEMPLATE-CHANGELOG.md에서 대상 버전까지의 변경 파일을 확인합니다.
-3. 변경된 공통 파일만 원본 그대로 복사합니다.
-4. 프로젝트별 구현 및 특화 지침을 보존합니다.
-5. 원본과 적용 파일의 동일성을 확인합니다.
-6. DEV-TEMPLATE-CHANGELOG.md를 복사하고 Git에 반영합니다.
-
-- 공통 파일을 임의로 수정, 요약 또는 재작성하지 않습니다.
-- 단순 공통 지침 업데이트는 서비스 테스트, 빌드 및 재배포를 수행하지 않습니다.
-- 프로젝트 자체 검증 프로그램이나 CI/CD 구현은 일괄 덮어쓰지 않습니다.
-- 러너 환경 및 GitHub Variables·권한·배포 인증의 실제 전환은 공통 표준 개정 이후 승인된 환경 정비 단계에서 수행합니다.
-- 실행 스크립트나 CI 변경은 기능 검증을 수행하되 문서 전용 변경으로 운영 배포를 실행하지 않습니다.
-- 기존 프로젝트의 project-rules.md는 덮어쓰지 않습니다.
-- 여러 버전을 건너뛰어 업데이트할 경우 중간 버전의 변경 파일을 포함합니다.
-- 프로젝트 고유의 README.md 및 CHANGELOG.md는 유지합니다.
+1. [변경 이력](DEV-TEMPLATE-CHANGELOG.md)에서 현재 버전 이후 목표 버전까지 중간 변경도 확인합니다.
+2. 6.1 표와 [Git 작업 절차](docs/common/git-workflow.md)에 따라 변경된 공통 파일과 변경 이력만 원본 그대로 복사하고 동일성을 확인해 Git에 반영합니다.
+3. 프로젝트 고유 문서와 project-rules.md, 자체 검증 프로그램 및 워크플로를 보존합니다. 단순 지침 적용에는 서비스 테스트·빌드·재배포가 필요 없습니다.
+4. 실행 스크립트·CI 변경은 기능을 검증합니다. 러너·변수·권한·배포 인증 전환은 별도 승인된 환경 정비 단계에서 수행합니다.
 
 ## 7. 관리 원칙
 
